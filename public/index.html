@@ -183,7 +183,7 @@
 
       <div class="panel-box dj-panel" id="djPanel">
         <label style="display: block; margin-bottom: 6px;">Elige una o varias canciones:</label>
-        <input type="file" id="fileInput" accept="audio/*" multiple style="width: 100%; color: #ccc;">
+        <input type="file" id="fileInput"  multiple style="width: 100%; color: #ccc;">
         <div id="colaContainer" style="display: none; margin-top: 10px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <strong style="color: #1db954;">Lista (<span id="colaCount">0</span>):</strong>
@@ -459,15 +459,24 @@
       reader.readAsArrayBuffer(file);
     }
 
-    fileInput.addEventListener('change', (e) => {
+        fileInput.addEventListener('change', (e) => {
       if (!soyDj) return;
       const files = Array.from(e.target.files);
       if (files.length === 0) return;
 
-      colaArchivos = files;
-      transmitirIndice(0, false);
+      const estabaVacia = (colaArchivos.length === 0);
+      colaArchivos = colaArchivos.concat(files);
+      fileInput.value = '';
+
+      if (estabaVacia) {
+        transmitirIndice(0, false);
+      } else {
+        renderizarCola();
+        status.textContent = `Lista actualizada (${colaArchivos.length} canciones)`;
+      }
     });
 
+    
     btnSiguiente.addEventListener('click', () => {
       if (indiceActual + 1 < colaArchivos.length) {
         transmitirIndice(indiceActual + 1, true);
