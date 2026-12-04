@@ -42,7 +42,9 @@ io.on('connection', (socket) => {
   socket.on('ping_reloj', (clientTime) => {
     socket.emit('pong_reloj', {
       clientTime,
-      serverTime: Date.now()
+      serverTime: Date.now()    });
+  });
+
   socket.on('crear_sala', ({ nombre, clave }) => {
     const clavesPermitidas = (process.env.CLAVE_ADMIN || '')
       .split(',')
