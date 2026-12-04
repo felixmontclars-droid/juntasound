@@ -125,6 +125,26 @@
       background: #333;
       color: #fff;
     }
+    .cola-lista {
+      max-height: 130px;
+      overflow-y: auto;
+      margin-top: 8px;
+    }
+    .cola-item {
+      padding: 6px 8px;
+      background: #1a1a1a;
+      border-radius: 6px;
+      margin-top: 4px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cola-item.activa {
+      border-left: 3px solid #1db954;
+      color: #1db954;
+      font-weight: bold;
+    }
     .status { font-size: 0.85rem; color: #aaa; margin-top: 12px; }
     .footer { margin-top: 16px; font-size: 0.75rem; color: #666; }
   </style>
@@ -134,7 +154,6 @@
     <h2>JuntaSound</h2>
     <div class="sub">Sincroniza parlantes Bluetooth sin importar la marca</div>
 
-    <!-- PANTALLA 1: INICIO -->
     <div id="pantallaInicio">
       <input type="text" id="nombreInput" placeholder="Tu nombre o apodo">
       <button id="btnCrearSala">+ Crear Nueva Fiesta / Sala</button>
@@ -146,7 +165,6 @@
       <div class="status" id="statusInicio"></div>
     </div>
 
-    <!-- PANTALLA 2: SALA -->
     <div id="pantallaApp" style="display: none;">
       <div class="room-header">
         <span>Sala: <span class="room-code" id="codigoDisplay">----</span></span>
@@ -155,7 +173,6 @@
 
       <div class="dj-badge">DJ actual: <strong id="djActual">Nadie</strong></div>
 
-      <!-- Panel exclusivo del Anfitrión -->
       <div class="panel-box admin-panel" id="adminPanel">
         <strong style="color: #1db954;">Sala de espera:</strong>
         <div id="listaPendientes" style="color: #999; margin-top: 6px;">Nadie esperando...</div>
@@ -165,13 +182,19 @@
       <button id="btnSerDj" class="secondary">2. Transmitir mi música</button>
 
       <div class="panel-box dj-panel" id="djPanel">
-        <label style="display: block; margin-bottom: 6px;">Elige una canción de tu celular:</label>
-        <input type="file" id="fileInput" accept="audio/*" style="width: 100%; color: #ccc;">
+        <label style="display: block; margin-bottom: 6px;">Elige una o varias canciones:</label>
+        <input type="file" id="fileInput" accept="audio/*" multiple style="width: 100%; color: #ccc;">
+        <div id="colaContainer" style="display: none; margin-top: 10px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <strong style="color: #1db954;">Lista (<span id="colaCount">0</span>):</strong>
+            <button id="btnSiguiente" class="btn-mini secondary">Siguiente ⏭</button>
+          </div>
+          <div id="colaLista" class="cola-lista"></div>
+        </div>
       </div>
 
       <audio id="player" controls></audio>
 
-      <!-- Calibración -->
       <div class="panel-box">
         <label>Ajuste parlante: <strong id="offsetVal">0</strong> ms</label>
         <div class="cal-controls">
@@ -184,7 +207,6 @@
         </div>
       </div>
 
-      <!-- Conectados -->
       <div class="panel-box">
         <strong style="color: #ccc;">En la fiesta (<span id="countConectados">1</span>):</strong>
         <div id="listaConectados" style="margin-top: 6px;"></div>
@@ -193,9 +215,8 @@
       <div class="status" id="status">Conectado</div>
     </div>
 
-    <div class="footer">JuntaSound v3.1</div>
+    <div class="footer">JuntaSound v3.2</div>
   </div>
-
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
@@ -220,6 +241,10 @@
     const btnSerDj = document.getElementById('btnSerDj');
     const djPanel = document.getElementById('djPanel');
     const fileInput = document.getElementById('fileInput');
+    const colaContainer = document.getElementById('colaContainer');
+    const colaCount = document.getElementById('colaCount');
+    const colaLista = document.getElementById('colaLista');
+    const btnSiguiente = document.getElementById('btnSiguiente');
     const player = document.getElementById('player');
     const offsetRange = document.getElementById('offsetRange');
     const offsetVal = document.getElementById('offsetVal');
@@ -231,6 +256,9 @@
     let salaActual = '';
     let ultimoEstado = null;
     let desfaseRelojServidor = 0;
+
+    let colaArchivos = [];
+    let indiceActual = 0;
 
     function medirRelojServidor() {
       socket.emit('ping_reloj', Date.now());
@@ -292,7 +320,7 @@
     });
 
     socket.on('sala_cerrada', () => {
-            alert('El anfitrión cerró la sala.');
+      alert('El anfitrión cerró la sala.');
       window.location.href = window.location.pathname;
     });
 
@@ -380,7 +408,7 @@
         djPanel.style.display = 'block';
         btnSerDj.textContent = 'Estás transmitiendo tú';
         btnSerDj.disabled = true;
-        status.textContent = 'Elige una canción de tu celular';
+        status.textContent = 'Elige una o varias canciones';
       } else {
         djPanel.style.display = 'none';
         btnSerDj.textContent = '2. Transmitir mi música';
@@ -391,13 +419,30 @@
 
     socket.on('cambio_dj', ({ djId, djNombre }) => actualizarEstadoDj(djId, djNombre));
 
-    fileInput.addEventListener('change', (e) => {
-      if (!soyDj) return;
-      const file = e.target.files[0];
-      if (!file) return;
+    function renderizarCola() {
+      if (colaArchivos.length === 0) {
+        colaContainer.style.display = 'none';
+        return;
+      }
+      colaContainer.style.display = 'block';
+      colaCount.textContent = `${indiceActual + 1}/${colaArchivos.length}`;
+      colaLista.innerHTML = '';
+      colaArchivos.forEach((f, idx) => {
+        const div = document.createElement('div');
+        div.className = 'cola-item' + (idx === indiceActual ? ' activa' : '');
+        div.textContent = `${idx + 1}. ${f.name}`;
+        colaLista.appendChild(div);
+      });
+    }
+
+    function transmitirIndice(idx, autoPlay) {
+      if (!soyDj || idx < 0 || idx >= colaArchivos.length) return;
+      indiceActual = idx;
+      renderizarCola();
+      const file = colaArchivos[indiceActual];
 
       player.src = URL.createObjectURL(file);
-      status.textContent = 'Enviando canción a la sala...';
+      status.textContent = 'Enviando: ' + file.name;
 
       const reader = new FileReader();
       reader.onload = () => {
@@ -407,8 +452,32 @@
           nombreCancion: file.name
         });
         status.textContent = 'Transmitiendo: ' + file.name;
+        if (autoPlay) {
+          player.play().catch(() => {});
+        }
       };
       reader.readAsArrayBuffer(file);
+    }
+
+    fileInput.addEventListener('change', (e) => {
+      if (!soyDj) return;
+      const files = Array.from(e.target.files);
+      if (files.length === 0) return;
+
+      colaArchivos = files;
+      transmitirIndice(0, false);
+    });
+
+    btnSiguiente.addEventListener('click', () => {
+      if (indiceActual + 1 < colaArchivos.length) {
+        transmitirIndice(indiceActual + 1, true);
+      }
+    });
+
+    player.addEventListener('ended', () => {
+      if (soyDj && indiceActual + 1 < colaArchivos.length) {
+        transmitirIndice(indiceActual + 1, true);
+      }
     });
 
     socket.on('cargar_cancion', (datos) => {
@@ -475,5 +544,3 @@
   </script>
 </body>
 </html>
-
-      
