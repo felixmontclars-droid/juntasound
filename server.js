@@ -43,10 +43,17 @@ io.on('connection', (socket) => {
     socket.emit('pong_reloj', {
       clientTime,
       serverTime: Date.now()
-    });
-  });
+  socket.on('crear_sala', ({ nombre, clave }) => {
+    const clavesPermitidas = (process.env.CLAVE_ADMIN || '')
+      .split(',')
+      .map(c => c.trim())
+      .filter(Boolean);
 
-  socket.on('crear_sala', ({ nombre }) => {
+    if (clavesPermitidas.length > 0 && !clavesPermitidas.includes((clave || '').trim())) {
+      socket.emit('error_sala', 'Clave de anfitrión incorrecta.');
+      return;
+    }
+
     const codigo = generarCodigoSala();
     const nombreFinal = (nombre || '').trim() || 'Anfitrión';
 
@@ -76,6 +83,7 @@ io.on('connection', (socket) => {
     });
     emitirListaConectados(codigo);
   });
+
 
   socket.on('unirse_sala', ({ codigo, nombre }) => {
     const cod = (codigo || '').toUpperCase().trim();
