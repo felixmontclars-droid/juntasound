@@ -38,6 +38,22 @@ function emitirListaConectados(codigo) {
   io.to(codigo).emit('actualizar_conectados', lista);
 }
 
+function emitirJukebox(codigo) {
+  const sala = salas[codigo];
+  if (!sala) return;
+  const listaOrdenada = [...sala.jukebox]
+    .sort((a, b) => b.votos.length - a.votos.length || a.creado - b.creado)
+    .map(item => ({
+      id: item.id,
+      videoId: item.videoId,
+      titulo: item.titulo,
+      sugeridoPor: item.sugeridoPor,
+      votosCount: item.votos.length,
+      votantes: item.votos
+    }));
+  io.to(codigo).emit('actualizar_jukebox', listaOrdenada);
+}
+
 function cerrarSalaDefinitiva(codigo, motivo = 'El anfitrión cerró la sala.') {
   const sala = salas[codigo];
   if (!sala) return;
@@ -77,7 +93,10 @@ io.on('connection', (socket) => {
       pendientes: {},
       autorizados: new Set([socket.id]),
       archivoActual: null,
+      jukebox: [],
       estadoActual: {
+        modo: 'mp3',
+        videoId: null,
         reproduciendo: false,
         tiempo: 0,
         timestamp: Date.now(),
@@ -98,6 +117,7 @@ io.on('connection', (socket) => {
     });
 
     emitirListaConectados(codigo);
+    emitirJukebox(codigo);
   });
 
   socket.on('reclamar_admin', ({ codigo, nombre, clave }) => {
@@ -142,12 +162,13 @@ io.on('connection', (socket) => {
       estado: sala.estadoActual
     });
 
-    if (sala.archivoActual) {
+    if (sala.estadoActual.modo === 'mp3' && sala.archivoActual) {
       socket.emit('cargar_cancion', sala.archivoActual);
     }
 
     io.to(cod).emit('actualizar_pendientes', sala.pendientes);
     emitirListaConectados(cod);
+    emitirJukebox(cod);
   });
 
   socket.on('unirse_sala', ({ codigo, nombre }) => {
@@ -187,10 +208,11 @@ io.on('connection', (socket) => {
         esAdmin: false,
         estado: sala.estadoActual
       });
-      if (sala.archivoActual) {
+      if (sala.estadoActual.modo === 'mp3' && sala.archivoActual) {
         targetSocket.emit('cargar_cancion', sala.archivoActual);
       }
       emitirListaConectados(cod);
+      emitirJukebox(cod);
     } else {
       targetSocket.emit('acceso_rechazado');
     }
@@ -240,12 +262,30 @@ io.on('connection', (socket) => {
     if (!sala || sala.estadoActual.djId !== socket.id) return;
 
     sala.archivoActual = datos;
+    sala.estadoActual.modo = 'mp3';
+    sala.estadoActual.videoId = null;
     sala.estadoActual.reproduciendo = Boolean(datos.autoPlay);
     sala.estadoActual.tiempo = 0;
     sala.estadoActual.timestamp = Date.now();
     sala.estadoActual.cancionActual = datos.nombreCancion;
 
     socket.to(cod).emit('cargar_cancion', datos);
+  });
+
+  socket.on('cargar_youtube', ({ videoId, titulo }) => {
+    const cod = socket.data.sala;
+    const sala = salas[cod];
+    if (!sala || sala.estadoActual.djId !== socket.id || !videoId) return;
+
+    sala.archivoActual = null;
+    sala.estadoActual.modo = 'youtube';
+    sala.estadoActual.videoId = videoId;
+    sala.estadoActual.reproduciendo = true;
+    sala.estadoActual.tiempo = 0;
+    sala.estadoActual.timestamp = Date.now();
+    sala.estadoActual.cancionActual = titulo || `YouTube (${videoId})`;
+
+    io.to(cod).emit('cargar_youtube_cliente', sala.estadoActual);
   });
 
   socket.on('control', (datos) => {
@@ -258,6 +298,56 @@ io.on('connection', (socket) => {
     sala.estadoActual.timestamp = Date.now();
 
     socket.to(cod).emit('sincronizar', sala.estadoActual);
+  });
+
+  socket.on('jukebox_sugerir', ({ videoId, titulo }) => {
+    const cod = socket.data.sala;
+    const sala = salas[cod];
+    if (!sala || !sala.autorizados.has(socket.id) || !videoId) return;
+
+    const existente = sala.jukebox.find(item => item.videoId === videoId);
+    if (existente) {
+      if (!existente.votos.includes(socket.id)) {
+        existente.votos.push(socket.id);
+      }
+    } else {
+      sala.jukebox.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        videoId,
+        titulo: (titulo || '').trim() || `YouTube (${videoId})`,
+        sugeridoPor: socket.data.nombre,
+        votos: [socket.id],
+        creado: Date.now()
+      });
+    }
+    emitirJukebox(cod);
+  });
+
+  socket.on('jukebox_votar', (itemId) => {
+    const cod = socket.data.sala;
+    const sala = salas[cod];
+    if (!sala || !sala.autorizados.has(socket.id)) return;
+
+    const item = sala.jukebox.find(i => i.id === itemId);
+    if (!item) return;
+
+    const idx = item.votos.indexOf(socket.id);
+    if (idx === -1) {
+      item.votos.push(socket.id);
+    } else {
+      item.votos.splice(idx, 1);
+    }
+    emitirJukebox(cod);
+  });
+
+  socket.on('jukebox_eliminar', (itemId) => {
+    const cod = socket.data.sala;
+    const sala = salas[cod];
+    if (!sala) return;
+    if (sala.estadoActual.djId !== socket.id && sala.adminId !== socket.id) return;
+
+    sala.jukebox = sala.jukebox.filter(i => i.id !== itemId);
+    emitirJukebox(cod);
   });
 
   socket.on('salir_sala', () => {
@@ -315,5 +405,5 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`JuntaSound v4.0-b1 listo en el puerto ${PORT}`);
+  console.log(`JuntaSound v4.0-b2 listo en el puerto ${PORT}`);
 });
