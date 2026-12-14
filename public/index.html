@@ -22,6 +22,7 @@
       margin: 0;
       padding: 16px;
       box-sizing: border-box;
+      transition: background 0.12s ease;
     }
     .card {
       background: #1e1e1e;
@@ -31,6 +32,8 @@
       max-width: 420px;
       text-align: center;
       box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      transition: box-shadow 0.1s ease, border-color 0.1s ease;
+      border: 1px solid transparent;
     }
     .logo-header {
       width: 68px;
@@ -68,6 +71,7 @@
     button.secondary { background: #3b82f6; color: #fff; }
     button.warning { background: #f59e0b; color: #000; }
     button.youtube-btn { background: #ff0033; color: #fff; }
+    button.fiesta-btn { background: linear-gradient(90deg, #ec4899, #8b5cf6); color: #fff; }
     button:disabled { background: #444; color: #888; cursor: not-allowed; }
     .divider { margin: 16px 0; border-top: 1px solid #333; position: relative; }
     .divider span {
@@ -118,11 +122,7 @@
     }
     .admin-panel { border: 1px solid #1db954; display: none; }
     .dj-panel { display: none; }
-    .tabs-row {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
+    .tabs-row { display: flex; gap: 6px; margin-bottom: 10px; }
     .tab-btn {
       flex: 1;
       padding: 8px;
@@ -204,7 +204,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .cola-item.activa { border-left: 3px solid #1db954; color: #1db954;} font-weight: bold; }
+    .cola-item.activa { border-left: 3px solid #1db954; color: #1db954; font-weight: bold; }
     .jukebox-info { flex: 1; min-width: 0; }
     .jukebox-titulo {
       font-weight: bold;
@@ -214,13 +214,43 @@
       text-overflow: ellipsis;
     }
     .jukebox-autor { font-size: 0.7rem; color: #888; }
+    .mural-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    .foto-card {
+      background: #1a1a1a;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #333;
+      display: flex;
+      flex-direction: column;
+    }
+    .foto-card img {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      display: block;
+    }
+    .foto-meta {
+      padding: 5px 6px;
+      font-size: 0.7rem;
+      color: #bbb;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
     .status { font-size: 0.85rem; color: #aaa; margin-top: 12px; }
     .footer { margin-top: 16px; font-size: 0.75rem; color: #666; }
   </style>
 </head>
-
 <body>
-  <div class="card">
+  <div class="card" id="mainCard">
     <img src="/logo.jpg" alt="JuntaSound" class="logo-header" onerror="this.style.display='none'">
     <h2>JuntaSound</h2>
     <div class="sub">Sincroniza parlantes Bluetooth sin importar la marca</div>
@@ -293,6 +323,10 @@
         Sincronizar ahora
       </button>
 
+      <button type="button" id="btnModoFiesta" class="fiesta-btn" style="margin-top: 10px;">
+        &#10024; Modo Fiesta (Luces al Ritmo: OFF)
+      </button>
+
       <div class="panel-box">
         <strong style="color: #1db954;">Cola Colaborativa (Jukebox):</strong>
         <div style="display: flex; gap: 6px; margin-top: 8px;">
@@ -302,6 +336,18 @@
         <div id="jukeboxLista" class="cola-lista" style="margin-top: 8px;">
           <div style="color: #888; font-size: 0.8rem;">Nadie ha pedido canciones aún.</div>
         </div>
+      </div>
+
+      <div class="panel-box">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <strong style="color: #ec4899;">&#128248; Cámara de Recuerdos</strong>
+          <button type="button" id="btnTomarFoto" class="btn-mini fiesta-btn">+ Foto</button>
+        </div>
+        <input type="file" id="fotoInput" accept="image/*" capture="environment" style="display: none;">
+        <div style="font-size: 0.72rem; color: #888; margin-top: 4px;">
+          Álbum efímero de la fiesta (se borra al cerrar la sala).
+        </div>
+        <div id="muralFotos" class="mural-grid"></div>
       </div>
 
       <div class="panel-box">
@@ -332,11 +378,12 @@
     <div class="footer">JuntaSound v4.0 · Creado por Felix</div>
   </div>
   <script src="/socket.io/socket.io.js"></script>
+  
   <script src="https://www.youtube.com/iframe_api"></script>
-  <script>
     const socket = io();
     const params = new URLSearchParams(window.location.search);
 
+    const mainCard = document.getElementById('mainCard');
     const pantallaInicio = document.getElementById('pantallaInicio');
     const pantallaApp = document.getElementById('pantallaApp');
     const nombreInput = document.getElementById('nombreInput');
@@ -368,9 +415,14 @@
     const btnLanzarYt = document.getElementById('btnLanzarYt');
     const ytWrapper = document.getElementById('ytWrapper');
 
+    const btnModoFiesta = document.getElementById('btnModoFiesta');
     const jbUrlInput = document.getElementById('jbUrlInput');
     const btnJbPedir = document.getElementById('btnJbPedir');
     const jukeboxLista = document.getElementById('jukeboxLista');
+
+    const btnTomarFoto = document.getElementById('btnTomarFoto');
+    const fotoInput = document.getElementById('fotoInput');
+    const muralFotos = document.getElementById('muralFotos');
 
     const fileInput = document.getElementById('fileInput');
     const colaContainer = document.getElementById('colaContainer');
@@ -401,6 +453,13 @@
     let ytListo = false;
     let ytVideoPendiente = null;
     let ultimoTiempoYtDj = 0;
+
+    let modoFiestaActivo = false;
+    let audioCtx = null;
+    let analyser = null;
+    let fuenteConectada = false;
+    let rafFiesta = null;
+    const COLORES_FIESTA = ['#1db954', '#ec4899', '#3b82f6', '#a855f7', '#f59e0b', '#06b6d4'];
 
     window.onYouTubeIframeAPIReady = function () {
       ytPlayer = new YT.Player('ytPlayer', {
@@ -448,9 +507,7 @@
 
     async function obtenerTituloYoutube(videoId) {
       try {
-              const res = await fetch('https://noembed' + '.com/embed?url=' + 'https://www.youtube' + '.com/watch?v=' + videoId);
-
-
+        const res = await fetch('https://noembed' + '.com/embed?url=' + 'https://www.youtube' + '.com/watch?v=' + videoId);
         const data = await res.json();
         return data.title || `YouTube (${videoId})`;
       } catch (_) {
@@ -538,6 +595,120 @@
         }
       }
     }, 1000);
+
+    // Modo Fiesta (Beat-Sync Visual)
+    function iniciarAnalizadorAudio() {
+      try {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContext();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (!fuenteConectada) {
+          const src = audioCtx.createMediaElementSource(player);
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 64;
+          src.connect(analyser);
+          analyser.connect(audioCtx.destination);
+          fuenteConectada = true;
+        }
+      } catch (_) {}
+    }
+
+    function bucleFiesta() {
+      if (!modoFiestaActivo) return;
+      let energia = 0;
+
+      if (modoActual === 'mp3' && analyser && !player.paused) {
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(data);
+        energia = (data[0] + data[1] + data[2] + data[3]) / 4;
+      } else if (ultimoEstado && ultimoEstado.reproduciendo) {
+        const pulso = Math.sin(Date.now() / 180) * 0.5 + 0.5;
+        energia = 110 + pulso * 120;
+      }
+
+      if (energia > 135) {
+        const color = COLORES_FIESTA[Math.floor((Date.now() / 350) % COLORES_FIESTA.length)];
+        const brillo = Math.min(45, Math.round((energia - 120) / 3));
+        document.body.style.background = `radial-gradient(circle at center, ${color}33 0%, #121212 75%)`;
+        mainCard.style.borderColor = color;
+        mainCard.style.boxShadow = `0 0 ${brillo}px ${color}66`;
+      } else {
+        document.body.style.background = '#121212';
+        mainCard.style.borderColor = 'transparent';
+        mainCard.style.boxShadow = '0 8px 24px rgba(0,0,0,0.5)';
+      }
+      rafFiesta = requestAnimationFrame(bucleFiesta);
+    }
+
+    btnModoFiesta.addEventListener('click', () => {
+      modoFiestaActivo = !modoFiestaActivo;
+      if (modoFiestaActivo) {
+        iniciarAnalizadorAudio();
+        btnModoFiesta.innerHTML = '&#10024; Modo Fiesta (Luces al Ritmo: ON)';
+        bucleFiesta();
+      } else {
+        cancelAnimationFrame(rafFiesta);
+        btnModoFiesta.innerHTML = '&#10024; Modo Fiesta (Luces al Ritmo: OFF)';
+        document.body.style.background = '#121212';
+        mainCard.style.borderColor = 'transparent';
+        mainCard.style.boxShadow = '0 8px 24px rgba(0,0,0,0.5)';
+      }
+    });
+
+    // Cámara de Recuerdos Compartida
+    btnTomarFoto.addEventListener('click', () => fotoInput.click());
+
+    fotoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      fotoInput.value = '';
+      status.textContent = 'Procesando foto del recuerdo...';
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxDim = 900;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const comprimida = canvas.toDataURL('image/jpeg', 0.78);
+          socket.emit('subir_foto', comprimida);
+          status.textContent = '¡Foto compartida en el mural!';
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function agregarFotoAlMural(foto, alInicio = true) {
+      const card = document.createElement('div');
+      card.className = 'foto-card';
+      card.id = 'foto_' + foto.id;
+      const btnBorrar = soyAdmin
+        ? `<button class="btn-mini btn-rechazar" style="padding: 2px 6px; font-size: 0.65rem;" onclick="borrarFoto('${foto.id}')">X</button>`
+        : '';
+      card.innerHTML = `<img src="${foto.imagen}" alt="Recuerdo"> <div class="foto-meta"> <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${foto.autor} · ${foto.hora}</span> <div style="display:flex; gap:3px;"> <a href="${foto.imagen}" download="JuntaSound_${foto.id}.jpg" style="background:#1db954; color:#000; padding:2px 6px; border-radius:6px; text-decoration:none; font-weight:bold; font-size:0.65rem;">&#11015;</a> ${btnBorrar} </div> </div>`;
+      if (alInicio) muralFotos.prepend(card);
+      else muralFotos.appendChild(card);
+    }
+
+    socket.on('nueva_foto_recuerdo', (foto) => agregarFotoAlMural(foto, true));
+    socket.on('actualizar_mural_fotos', (lista) => {
+      muralFotos.innerHTML = '';
+      (lista || []).forEach(f => agregarFotoAlMural(f, false));
+    });
+    window.borrarFoto = (fotoId) => socket.emit('eliminar_foto', fotoId);
     btnJbPedir.addEventListener('click', async () => {
       const videoId = extraerIdYoutube(jbUrlInput.value);
       if (!videoId) {
@@ -688,7 +859,7 @@
       window.location.href = window.location.pathname;
     });
 
-    socket.on('acceso_concedido', ({ codigo, esAdmin, estado }) => {
+    socket.on('acceso_concedido', ({ codigo, esAdmin, estado, fotos }) => {
       salaActual = codigo;
       soyAdmin = esAdmin;
       ultimoEstado = estado;
@@ -700,6 +871,10 @@
       activarWakeLock();
       ejecutarRafagaNtp();
       actualizarEstadoDj(estado.djId, estado.djNombre);
+      if (fotos && fotos.length > 0) {
+        muralFotos.innerHTML = '';
+        fotos.forEach(f => agregarFotoAlMural(f, false));
+      }
       if (estado.modo === 'youtube' && estado.videoId) {
         iniciarVideoYoutube(estado);
       }
