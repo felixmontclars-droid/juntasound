@@ -94,6 +94,7 @@ io.on('connection', (socket) => {
       autorizados: new Set([socket.id]),
       archivoActual: null,
       jukebox: [],
+      fotos: [],
       estadoActual: {
         modo: 'mp3',
         videoId: null,
@@ -113,7 +114,8 @@ io.on('connection', (socket) => {
     socket.emit('acceso_concedido', {
       codigo,
       esAdmin: true,
-      estado: salas[codigo].estadoActual
+      estado: salas[codigo].estadoActual,
+      fotos: salas[codigo].fotos
     });
 
     emitirListaConectados(codigo);
@@ -159,7 +161,8 @@ io.on('connection', (socket) => {
     socket.emit('acceso_concedido', {
       codigo: cod,
       esAdmin: true,
-      estado: sala.estadoActual
+      estado: sala.estadoActual,
+      fotos: sala.fotos
     });
 
     if (sala.estadoActual.modo === 'mp3' && sala.archivoActual) {
@@ -206,7 +209,8 @@ io.on('connection', (socket) => {
       targetSocket.emit('acceso_concedido', {
         codigo: cod,
         esAdmin: false,
-        estado: sala.estadoActual
+        estado: sala.estadoActual,
+        fotos: sala.fotos
       });
       if (sala.estadoActual.modo === 'mp3' && sala.archivoActual) {
         targetSocket.emit('cargar_cancion', sala.archivoActual);
@@ -217,7 +221,6 @@ io.on('connection', (socket) => {
       targetSocket.emit('acceso_rechazado');
     }
   });
-
   socket.on('expulsar_usuario', (targetId) => {
     const cod = socket.data.sala;
     const sala = salas[cod];
@@ -350,6 +353,35 @@ io.on('connection', (socket) => {
     emitirJukebox(cod);
   });
 
+  // Cámara de Recuerdos Compartida
+  socket.on('subir_foto', (dataUrl) => {
+    const cod = socket.data.sala;
+    const sala = salas[cod];
+    if (!sala || !sala.autorizados.has(socket.id)) return;
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return;
+
+    const fotoObj = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      autor: socket.data.nombre,
+      imagen: dataUrl,
+      hora: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+
+    sala.fotos.unshift(fotoObj);
+    if (sala.fotos.length > 30) sala.fotos.pop();
+
+    io.to(cod).emit('nueva_foto_recuerdo', fotoObj);
+  });
+
+  socket.on('eliminar_foto', (fotoId) => {
+    const cod = socket.data.sala;
+    const sala = salas[cod];
+    if (!sala || sala.adminId !== socket.id) return;
+
+    sala.fotos = sala.fotos.filter(f => f.id !== fotoId);
+    io.to(cod).emit('actualizar_mural_fotos', sala.fotos);
+  });
+
   socket.on('salir_sala', () => {
     const cod = socket.data.sala;
     const sala = salas[cod];
@@ -405,5 +437,5 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`JuntaSound v4.0-b2 listo en el puerto ${PORT}`);
+  console.log(`JuntaSound v4.0 FINAL listo en el puerto ${PORT}`);
 });
