@@ -4,7 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>JuntaSound - Multi-Parlante</title>
+  <link rel="icon" type="image/png" href="/logo.png">
+    <meta property="og:title" content="JuntaSound — Sincronizador Multi-Parlante">
+  <meta property="og:description" content="Une todos los parlantes Bluetooth de tus amigos en tiempo real.">
+  <meta property="og:image" content="https://juntasound.onrender.com/logo.png">
+  
   <style>
+   
     body {
       font-family: system-ui, -apple-system, sans-serif;
       background: #121212;
@@ -27,10 +33,16 @@
       text-align: center;
       box-shadow: 0 8px 24px rgba(0,0,0,0.5);
     }
+    .logo-header {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      margin-bottom: 8px;
+      object-fit: cover;
+    }
     h2 { margin: 0 0 6px 0; color: #1db954; }
     .sub { font-size: 0.85rem; color: #aaa; margin-bottom: 16px; }
-        input[type="text"], input[type="password"] {
-
+    input[type="text"], input[type="password"] {
       width: 100%;
       padding: 11px;
       border-radius: 8px;
@@ -55,6 +67,7 @@
       cursor: pointer;
     }
     button.secondary { background: #3b82f6; color: #fff; }
+    button.warning { background: #f59e0b; color: #000; }
     button:disabled { background: #444; color: #888; cursor: not-allowed; }
     .divider { margin: 16px 0; border-top: 1px solid #333; position: relative; }
     .divider span {
@@ -69,8 +82,9 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
       background: #2a2a2a;
-      padding: 8px 12px;
+      padding: 8px 10px;
       border-radius: 12px;
       margin-bottom: 12px;
       font-size: 0.85rem;
@@ -81,8 +95,18 @@
       padding: 6px 12px;
       border-radius: 20px;
       font-size: 0.85rem;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       display: inline-block;
+    }
+    .tip-dnd {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fbbf24;
+      font-size: 0.75rem;
+      padding: 7px 10px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      display: none;
     }
     .panel-box {
       margin-top: 12px;
@@ -105,13 +129,31 @@
     }
     .btn-mini {
       width: auto;
-      padding: 5px 10px;
-      margin: 0 0 0 6px;
-      font-size: 0.78rem;
+      padding: 6px 10px;
+      margin: 0;
+      font-size: 0.76rem;
       border-radius: 10px;
     }
     .btn-rechazar { background: #ef4444; color: #fff; }
     audio { width: 100%; margin-top: 14px; }
+    .preset-row {
+      display: flex;
+      gap: 6px;
+      margin: 8px 0;
+    }
+    .preset-btn {
+      flex: 1;
+      padding: 6px 4px;
+      margin: 0;
+      font-size: 0.72rem;
+      border-radius: 8px;
+      background: #333;
+      color: #ddd;
+    }
+    .preset-btn.activo {
+      background: #1db954;
+      color: #000;
+    }
     .cal-controls {
       display: flex;
       align-items: center;
@@ -152,13 +194,13 @@
 </head>
 <body>
   <div class="card">
+    <img src="/logo.png" alt="JuntaSound" class="logo-header" onerror="this.style.display='none'">
     <h2>JuntaSound</h2>
     <div class="sub">Sincroniza parlantes Bluetooth sin importar la marca</div>
 
     <div id="pantallaInicio">
       <input type="text" id="nombreInput" placeholder="Tu nombre o apodo">
-            <input type="password" id="claveAdminInput" placeholder="Clave de anfitrión">
-
+      <input type="password" id="claveAdminInput" placeholder="Clave de anfitrión">
       <button id="btnCrearSala">+ Crear Nueva Fiesta / Sala</button>
 
       <div class="divider"><span>O únete con código</span></div>
@@ -171,35 +213,49 @@
     <div id="pantallaApp" style="display: none;">
       <div class="room-header">
         <span>Sala: <span class="room-code" id="codigoDisplay">----</span></span>
-        <button id="btnCopiarLink" class="btn-mini secondary">Compartir Link</button>
+        <div style="display: flex; gap: 6px;">
+          <button id="btnCopiarLink" class="btn-mini secondary">Compartir</button>
+          <button id="btnSalirSala" class="btn-mini btn-rechazar">Salir</button>
+        </div>
       </div>
 
       <div class="dj-badge">DJ actual: <strong id="djActual">Nadie</strong></div>
+      <div id="tipDnd" class="tip-dnd">
+        Tip DJ: Activa <strong>No Molestar</strong> en tu celular para que una llamada no corte la música.
+      </div>
 
       <div class="panel-box admin-panel" id="adminPanel">
         <strong style="color: #1db954;">Sala de espera:</strong>
         <div id="listaPendientes" style="color: #999; margin-top: 6px;">Nadie esperando...</div>
       </div>
 
-      <button id="btnActivarAudio">1. Activar Audio en mi Celular</button>
-      <button id="btnSerDj" class="secondary">2. Transmitir mi música</button>
+      <button id="btnActivarAudio" class="warning" style="display: none;">Activar Audio en mi Celular</button>
+      <button id="btnSerDj" class="secondary">Transmitir mi música</button>
 
       <div class="panel-box dj-panel" id="djPanel">
         <label style="display: block; margin-bottom: 6px;">Elige una o varias canciones:</label>
-        <input type="file" id="fileInput"  multiple style="width: 100%; color: #ccc;">
+        <input type="file" id="fileInput" accept="audio/*" multiple style="width: 100%; color: #ccc;">
         <div id="colaContainer" style="display: none; margin-top: 10px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <strong style="color: #1db954;">Lista (<span id="colaCount">0</span>):</strong>
-            <button id="btnSiguiente" class="btn-mini secondary">Siguiente ⏭</button>
+            <button id="btnSiguiente" class="btn-mini secondary">Siguiente &#9197;</button>
           </div>
           <div id="colaLista" class="cola-lista"></div>
         </div>
       </div>
 
       <audio id="player" controls></audio>
+      <button id="btnSyncAhora" class="btn-mini secondary" style="width: 100%; margin-top: 8px; display: none;">
+        Sincronizar ahora
+      </button>
 
       <div class="panel-box">
         <label>Ajuste parlante: <strong id="offsetVal">0</strong> ms</label>
+        <div class="preset-row">
+          <button type="button" class="preset-btn" data-ms="0">Cable (0)</button>
+          <button type="button" class="preset-btn" data-ms="120">JBL/Sony (+120)</button>
+          <button type="button" class="preset-btn" data-ms="200">Genérico (+200)</button>
+        </div>
         <div class="cal-controls">
           <button id="btnMenosMs">-10</button>
           <input type="range" id="offsetRange" min="-500" max="500" value="0" step="10" style="flex: 1;">
@@ -218,8 +274,9 @@
       <div class="status" id="status">Conectado</div>
     </div>
 
-    <div class="footer">JuntaSound v3.2</div>
+    <div class="footer">JuntaSound v4.0 · Creado por Felix</div>
   </div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
@@ -228,6 +285,7 @@
     const pantallaInicio = document.getElementById('pantallaInicio');
     const pantallaApp = document.getElementById('pantallaApp');
     const nombreInput = document.getElementById('nombreInput');
+    const claveAdminInput = document.getElementById('claveAdminInput');
     const codigoInput = document.getElementById('codigoInput');
     const btnCrearSala = document.getElementById('btnCrearSala');
     const btnUnirseSala = document.getElementById('btnUnirseSala');
@@ -235,11 +293,13 @@
 
     const codigoDisplay = document.getElementById('codigoDisplay');
     const btnCopiarLink = document.getElementById('btnCopiarLink');
+    const btnSalirSala = document.getElementById('btnSalirSala');
     const adminPanel = document.getElementById('adminPanel');
     const listaPendientes = document.getElementById('listaPendientes');
     const listaConectados = document.getElementById('listaConectados');
     const countConectados = document.getElementById('countConectados');
     const djActual = document.getElementById('djActual');
+    const tipDnd = document.getElementById('tipDnd');
     const btnActivarAudio = document.getElementById('btnActivarAudio');
     const btnSerDj = document.getElementById('btnSerDj');
     const djPanel = document.getElementById('djPanel');
@@ -249,6 +309,7 @@
     const colaLista = document.getElementById('colaLista');
     const btnSiguiente = document.getElementById('btnSiguiente');
     const player = document.getElementById('player');
+    const btnSyncAhora = document.getElementById('btnSyncAhora');
     const offsetRange = document.getElementById('offsetRange');
     const offsetVal = document.getElementById('offsetVal');
     const status = document.getElementById('status');
@@ -257,21 +318,51 @@
     let soyAdmin = false;
     let ignorarEventos = false;
     let salaActual = '';
+    let claveActual = '';
     let ultimoEstado = null;
     let desfaseRelojServidor = 0;
-
+    let muestrasNtp = [];
     let colaArchivos = [];
     let indiceActual = 0;
+    let wakeLock = null;
+    let timerRate = null;
 
-    function medirRelojServidor() {
-      socket.emit('ping_reloj', Date.now());
+    function ejecutarRafagaNtp() {
+      muestrasNtp = [];
+      for (let i = 0; i < 5; i++) {
+        setTimeout(() => socket.emit('ping_reloj', Date.now()), i * 180);
+      }
     }
+
     socket.on('pong_reloj', ({ clientTime, serverTime }) => {
-      const latencia = (Date.now() - clientTime) / 2;
-      desfaseRelojServidor = (serverTime + latencia) - Date.now();
+      const rtt = Date.now() - clientTime;
+      const latencia = rtt / 2;
+      const desfase = (serverTime + latencia) - Date.now();
+      muestrasNtp.push({ rtt, desfase });
+      if (muestrasNtp.length > 5) muestrasNtp.shift();
+
+      const mejores = [...muestrasNtp].sort((a, b) => a.rtt - b.rtt).slice(0, 3);
+      const suma = mejores.reduce((acc, m) => acc + m.desfase, 0);
+      desfaseRelojServidor = suma / mejores.length;
     });
-    setInterval(medirRelojServidor, 5000);
-    medirRelojServidor();
+
+    ejecutarRafagaNtp();
+    setInterval(() => socket.emit('ping_reloj', Date.now()), 5000);
+
+    async function activarWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => { wakeLock = null; });
+        }
+      } catch (_) {}
+    }
+
+    const SILENCIO_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+    function desbloquearAudioSilencioso() {
+      const audioTest = new Audio(SILENCIO_WAV);
+      audioTest.play().catch(() => {});
+    }
 
     const nombreGuardado = localStorage.getItem('js_nombre');
     if (nombreGuardado) nombreInput.value = nombreGuardado;
@@ -288,42 +379,38 @@
       return nom;
     }
 
-       const claveAdminInput = document.getElementById('claveAdminInput');
-
     btnCrearSala.addEventListener('click', () => {
+      desbloquearAudioSilencioso();
       const nombre = guardarNombre() || 'Anfitrión';
       const clave = claveAdminInput.value.trim();
+      claveActual = clave;
       btnCrearSala.disabled = true;
       socket.emit('crear_sala', { nombre, clave });
     });
 
     btnUnirseSala.addEventListener('click', () => {
+      desbloquearAudioSilencioso();
       const nombre = guardarNombre();
       const codigo = codigoInput.value.trim().toUpperCase();
       if (!nombre) { statusInicio.textContent = 'Escribe tu nombre primero.'; return; }
       if (codigo.length !== 4) { statusInicio.textContent = 'El código debe tener 4 caracteres.'; return; }
       btnUnirseSala.disabled = true;
       socket.emit('unirse_sala', { codigo, nombre });
+    });
+
+    socket.on('connect', () => {
+      if (salaActual && soyAdmin && claveActual) {
+        socket.emit('reclamar_admin', {
+          codigo: salaActual,
+          nombre: guardarNombre() || 'Anfitrión',
+          clave: claveActual
+        });
+      }
     });
 
     socket.on('error_sala', (msg) => {
       statusInicio.textContent = msg;
       btnCrearSala.disabled = false;
-      btnUnirseSala.disabled = false;
-    });
-
-
-    btnUnirseSala.addEventListener('click', () => {
-      const nombre = guardarNombre();
-      const codigo = codigoInput.value.trim().toUpperCase();
-      if (!nombre) { statusInicio.textContent = 'Escribe tu nombre primero.'; return; }
-      if (codigo.length !== 4) { statusInicio.textContent = 'El código debe tener 4 caracteres.'; return; }
-      btnUnirseSala.disabled = true;
-      socket.emit('unirse_sala', { codigo, nombre });
-    });
-
-    socket.on('error_sala', (msg) => {
-      statusInicio.textContent = msg;
       btnUnirseSala.disabled = false;
     });
 
@@ -341,8 +428,8 @@
       window.location.href = window.location.pathname;
     });
 
-    socket.on('sala_cerrada', () => {
-      alert('El anfitrión cerró la sala.');
+    socket.on('sala_cerrada', (motivo) => {
+      alert(motivo || 'El anfitrión cerró la sala.');
       window.location.href = window.location.pathname;
     });
 
@@ -353,8 +440,20 @@
       codigoDisplay.textContent = codigo;
       pantallaInicio.style.display = 'none';
       pantallaApp.style.display = 'block';
+      btnSalirSala.textContent = esAdmin ? 'Cerrar Sala' : 'Salir';
       if (esAdmin) adminPanel.style.display = 'block';
+      activarWakeLock();
+      ejecutarRafagaNtp();
       actualizarEstadoDj(estado.djId, estado.djNombre);
+    });
+
+    btnSalirSala.addEventListener('click', () => {
+      if (soyAdmin) {
+        const ok = confirm('¿Cerrar la sala para todos los invitados?');
+        if (!ok) return;
+      }
+      socket.emit('salir_sala');
+      window.location.href = window.location.pathname;
     });
 
     btnCopiarLink.addEventListener('click', () => {
@@ -368,7 +467,7 @@
       } else {
         navigator.clipboard.writeText(url);
         btnCopiarLink.textContent = '¡Copiado!';
-        setTimeout(() => btnCopiarLink.textContent = 'Compartir Link', 2000);
+        setTimeout(() => btnCopiarLink.textContent = 'Compartir', 2000);
       }
     });
 
@@ -382,13 +481,7 @@
       ids.forEach((id) => {
         const div = document.createElement('div');
         div.className = 'item-row';
-        div.innerHTML = `
-          <span>${pendientes[id]}</span>
-          <div>
-            <button class="btn-mini" onclick="responder('${id}', true)">Aceptar</button>
-            <button class="btn-mini btn-rechazar" onclick="responder('${id}', false)">X</button>
-          </div>
-        `;
+        div.innerHTML = `<span>${pendientes[id]}</span> <div> <button class="btn-mini" onclick="responder('${id}', true)">Aceptar</button> <button class="btn-mini btn-rechazar" style="margin-left: 4px;" onclick="responder('${id}', false)">X</button> </div>`;
         listaPendientes.appendChild(div);
       });
     });
@@ -402,10 +495,7 @@
         const btnExpulsar = (soyAdmin && !u.esAdmin)
           ? `<button class="btn-mini btn-rechazar" onclick="expulsar('${u.id}')">Sacar</button>`
           : '';
-        div.innerHTML = `
-          <span>${u.nombre} ${u.esAdmin ? '👑' : ''}</span>
-          ${btnExpulsar}
-        `;
+        div.innerHTML = `<span>${u.nombre} ${u.esAdmin ? '(Anfitrión)' : ''}</span> ${btnExpulsar}`;
         listaConectados.appendChild(div);
       });
     });
@@ -414,11 +504,10 @@
     window.expulsar = (targetId) => socket.emit('expulsar_usuario', targetId);
 
     btnActivarAudio.addEventListener('click', () => {
-      player.play().then(() => player.pause()).catch(() => {});
-      btnActivarAudio.textContent = 'Audio Activado ✓';
-      btnActivarAudio.style.background = '#2e7d32';
-      btnActivarAudio.style.color = '#fff';
-      if (!soyDj && ultimoEstado) aplicarSincronizacion();
+      player.play().then(() => {
+        btnActivarAudio.style.display = 'none';
+        if (!soyDj && ultimoEstado) aplicarSincronizacion(true);
+      }).catch(() => {});
     });
 
     btnSerDj.addEventListener('click', () => socket.emit('pedir_dj'));
@@ -428,12 +517,16 @@
       soyDj = (djId === socket.id);
       if (soyDj) {
         djPanel.style.display = 'block';
+        tipDnd.style.display = 'block';
+        btnSyncAhora.style.display = 'none';
         btnSerDj.textContent = 'Estás transmitiendo tú';
         btnSerDj.disabled = true;
-        status.textContent = 'Elige una o varias canciones';
+        status.textContent = 'Elige canciones (la pista actual sigue sonando)';
       } else {
         djPanel.style.display = 'none';
-        btnSerDj.textContent = '2. Transmitir mi música';
+        tipDnd.style.display = 'none';
+        btnSyncAhora.style.display = 'block';
+        btnSerDj.textContent = 'Transmitir mi música';
         btnSerDj.disabled = false;
         status.textContent = 'Escuchando a ' + djNombre;
       }
@@ -462,7 +555,7 @@
       indiceActual = idx;
       renderizarCola();
       const file = colaArchivos[indiceActual];
-
+      ignorarEventos = true;
       player.src = URL.createObjectURL(file);
       status.textContent = 'Enviando: ' + file.name;
 
@@ -471,9 +564,11 @@
         socket.emit('nueva_cancion', {
           buffer: reader.result,
           mimeType: file.type || 'audio/mpeg',
-          nombreCancion: file.name
+          nombreCancion: file.name,
+          autoPlay
         });
         status.textContent = 'Transmitiendo: ' + file.name;
+        setTimeout(() => { ignorarEventos = false; }, 150);
         if (autoPlay) {
           player.play().catch(() => {});
         }
@@ -481,7 +576,7 @@
       reader.readAsArrayBuffer(file);
     }
 
-        fileInput.addEventListener('change', (e) => {
+    fileInput.addEventListener('change', (e) => {
       if (!soyDj) return;
       const files = Array.from(e.target.files);
       if (files.length === 0) return;
@@ -491,14 +586,13 @@
       fileInput.value = '';
 
       if (estabaVacia) {
-        transmitirIndice(0, false);
+        transmitirIndice(0, true);
       } else {
         renderizarCola();
         status.textContent = `Lista actualizada (${colaArchivos.length} canciones)`;
       }
     });
 
-    
     btnSiguiente.addEventListener('click', () => {
       if (indiceActual + 1 < colaArchivos.length) {
         transmitirIndice(indiceActual + 1, true);
@@ -515,8 +609,14 @@
       const blob = new Blob([datos.buffer], { type: datos.mimeType || 'audio/mpeg' });
       player.src = URL.createObjectURL(blob);
       status.textContent = 'Canción lista: ' + datos.nombreCancion;
-      if (ultimoEstado && ultimoEstado.reproduciendo) {
-        player.onloadedmetadata = () => aplicarSincronizacion();
+      if (datos.autoPlay || (ultimoEstado && ultimoEstado.reproduciendo)) {
+        ultimoEstado = {
+          ...(ultimoEstado || {}),
+          reproduciendo: true,
+          tiempo: 0,
+          timestamp: Date.now() + desfaseRelojServidor
+        };
+        player.onloadedmetadata = () => aplicarSincronizacion(true);
       }
     });
 
@@ -532,29 +632,67 @@
 
     socket.on('sincronizar', (datos) => {
       ultimoEstado = datos;
-      aplicarSincronizacion();
+      aplicarSincronizacion(true);
     });
 
-    function aplicarSincronizacion() {
-      if (soyDj || !ultimoEstado || !player.src) return;
-      ignorarEventos = true;
-
+    function calcularTiempoObjetivo() {
       const horaServidorEstimada = Date.now() + desfaseRelojServidor;
       const retrasoRed = (horaServidorEstimada - ultimoEstado.timestamp) / 1000;
       const calibracion = ajusteMs / 1000;
-      const tiempoObjetivo = ultimoEstado.tiempo + (ultimoEstado.reproduciendo ? retrasoRed : 0) + calibracion;
+      return Math.max(0, ultimoEstado.tiempo + (ultimoEstado.reproduciendo ? retrasoRed : 0) + calibracion);
+    }
 
-      player.currentTime = Math.max(0, tiempoObjetivo);
+    function aplicarSincronizacion(forzarSalto = false) {
+      if (soyDj || !ultimoEstado || !player.src) return;
+      ignorarEventos = true;
+      const tiempoObjetivo = calcularTiempoObjetivo();
 
       if (ultimoEstado.reproduciendo) {
-        player.play().catch(() => {
-          status.textContent = 'Pulsa "1. Activar Audio" para escuchar';
+        const diff = tiempoObjetivo - player.currentTime;
+        const absDiff = Math.abs(diff);
+
+        if (forzarSalto || player.paused || absDiff > 0.2) {
+          player.playbackRate = 1.0;
+          player.currentTime = tiempoObjetivo;
+        } else if (absDiff >= 0.03) {
+          clearTimeout(timerRate);
+          player.playbackRate = diff > 0 ? 1.03 : 0.97;
+          timerRate = setTimeout(() => { player.playbackRate = 1.0; }, 2000);
+        }
+
+        player.play().then(() => {
+          btnActivarAudio.style.display = 'none';
+        }).catch(() => {
+          btnActivarAudio.style.display = 'block';
+          status.textContent = 'Pulsa "Activar Audio en mi Celular" para escuchar';
         });
       } else {
+        player.playbackRate = 1.0;
+        player.currentTime = tiempoObjetivo;
         player.pause();
       }
       setTimeout(() => { ignorarEventos = false; }, 150);
     }
+
+    setInterval(() => {
+      if (!soyDj && ultimoEstado && ultimoEstado.reproduciendo && !player.paused) {
+        aplicarSincronizacion(false);
+      }
+    }, 10000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && salaActual) {
+        activarWakeLock();
+        if (!soyDj && ultimoEstado) {
+          aplicarSincronizacion(true);
+        }
+      }
+    });
+
+    btnSyncAhora.addEventListener('click', () => {
+      ejecutarRafagaNtp();
+      setTimeout(() => aplicarSincronizacion(true), 250);
+    });
 
     function actualizarUIcalibracion(nuevoValor) {
       const valorAnterior = ajusteMs;
@@ -563,11 +701,21 @@
       offsetVal.textContent = ajusteMs;
       localStorage.setItem('js_offset', ajusteMs);
 
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.classList.toggle('activo', parseInt(btn.dataset.ms, 10) === ajusteMs);
+      });
+
       if (!soyDj && player.src && !player.paused) {
         const diferenciaSegundos = (ajusteMs - valorAnterior) / 1000;
         player.currentTime = Math.max(0, player.currentTime + diferenciaSegundos);
       }
     }
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        actualizarUIcalibracion(parseInt(btn.dataset.ms, 10));
+      });
+    });
 
     offsetRange.addEventListener('input', (e) => actualizarUIcalibracion(parseInt(e.target.value, 10)));
     document.getElementById('btnMenosMs').addEventListener('click', () => actualizarUIcalibracion(ajusteMs - 10));
