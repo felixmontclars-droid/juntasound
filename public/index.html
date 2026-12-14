@@ -4,13 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>JuntaSound - Multi-Parlante</title>
-  <link rel="icon" type="image/jpg" href="/logo.jpg">
-    <meta property="og:title" content="JuntaSound — Sincronizador Multi-Parlante">
+  <link rel="icon" type="image/jpeg" href="/logo.jpg">
+  <link rel="apple-touch-icon" href="/logo.jpg">
+  <meta property="og:title" content="JuntaSound — Sincronizador Multi-Parlante">
   <meta property="og:description" content="Une todos los parlantes Bluetooth de tus amigos en tiempo real.">
-  <meta property="og:image" content="https://juntasound.onrender.com/logo.jpg">
-  
+  <meta property="og:image" content="https://onrender.com">
   <style>
-   
     body {
       font-family: system-ui, -apple-system, sans-serif;
       background: #121212;
@@ -29,7 +28,7 @@
       padding: 20px;
       border-radius: 16px;
       width: 100%;
-      max-width: 400px;
+      max-width: 420px;
       text-align: center;
       box-shadow: 0 8px 24px rgba(0,0,0,0.5);
     }
@@ -68,6 +67,7 @@
     }
     button.secondary { background: #3b82f6; color: #fff; }
     button.warning { background: #f59e0b; color: #000; }
+    button.youtube-btn { background: #ff0033; color: #fff; }
     button:disabled { background: #444; color: #888; cursor: not-allowed; }
     .divider { margin: 16px 0; border-top: 1px solid #333; position: relative; }
     .divider span {
@@ -118,6 +118,22 @@
     }
     .admin-panel { border: 1px solid #1db954; display: none; }
     .dj-panel { display: none; }
+    .tabs-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 8px;
+      margin: 0;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      background: #333;
+      color: #ccc;
+    }
+    .tab-btn.activa { background: #1db954; color: #000; }
+    .tab-btn.activa-yt { background: #ff0033; color: #fff; }
     .item-row {
       display: flex;
       justify-content: space-between;
@@ -126,6 +142,7 @@
       padding: 7px 10px;
       border-radius: 8px;
       margin-top: 6px;
+      gap: 6px;
     }
     .btn-mini {
       width: auto;
@@ -135,12 +152,28 @@
       border-radius: 10px;
     }
     .btn-rechazar { background: #ef4444; color: #fff; }
+    .btn-voto { background: #333; color: #fff; }
+    .btn-voto.votado { background: #1db954; color: #000; }
     audio { width: 100%; margin-top: 14px; }
-    .preset-row {
-      display: flex;
-      gap: 6px;
-      margin: 8px 0;
+    .yt-wrapper {
+      position: relative;
+      width: 100%;
+      padding-bottom: 56.25%;
+      margin-top: 14px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      display: none;
     }
+    .yt-wrapper iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .preset-row { display: flex; gap: 6px; margin: 8px 0; }
     .preset-btn {
       flex: 1;
       padding: 6px 4px;
@@ -150,16 +183,8 @@
       background: #333;
       color: #ddd;
     }
-    .preset-btn.activo {
-      background: #1db954;
-      color: #000;
-    }
-    .cal-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 6px;
-    }
+    .preset-btn.activo { background: #1db954; color: #000; }
+    .cal-controls { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
     .cal-controls button {
       width: 48px;
       padding: 6px;
@@ -168,11 +193,7 @@
       background: #333;
       color: #fff;
     }
-    .cola-lista {
-      max-height: 130px;
-      overflow-y: auto;
-      margin-top: 8px;
-    }
+    .cola-lista { max-height: 150px; overflow-y: auto; margin-top: 8px; }
     .cola-item {
       padding: 6px 8px;
       background: #1a1a1a;
@@ -183,11 +204,16 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .cola-item.activa {
-      border-left: 3px solid #1db954;
-      color: #1db954;
+    .cola-item.activa { border-left: 3px solid #1db954; color: #1db954;} font-weight: bold; }
+    .jukebox-info { flex: 1; min-width: 0; }
+    .jukebox-titulo {
       font-weight: bold;
+      font-size: 0.82rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
+    .jukebox-autor { font-size: 0.7rem; color: #888; }
     .status { font-size: 0.85rem; color: #aaa; margin-top: 12px; }
     .footer { margin-top: 16px; font-size: 0.75rem; color: #666; }
   </style>
@@ -233,21 +259,49 @@
       <button id="btnSerDj" class="secondary">Transmitir mi música</button>
 
       <div class="panel-box dj-panel" id="djPanel">
-        <label style="display: block; margin-bottom: 6px;">Elige una o varias canciones:</label>
-        <input type="file" id="fileInput" accept="audio/*" multiple style="width: 100%; color: #ccc;">
-        <div id="colaContainer" style="display: none; margin-top: 10px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <strong style="color: #1db954;">Lista (<span id="colaCount">0</span>):</strong>
-            <button id="btnSiguiente" class="btn-mini secondary">Siguiente &#9197;</button>
+        <div class="tabs-row">
+          <button type="button" id="tabYt" class="tab-btn activa-yt">YouTube (En vivo)</button>
+          <button type="button" id="tabMp3" class="tab-btn">Archivos MP3</button>
+        </div>
+
+        <div id="panelModoYt">
+          <input type="text" id="ytUrlInput" placeholder="Pega enlace de YouTube aquí..." style="margin-bottom: 6px; text-align: left;">
+          <input type="text" id="ytTituloInput" placeholder="Nombre de la canción (opcional)" style="margin-bottom: 6px; text-align: left;">
+          <button type="button" id="btnLanzarYt" class="youtube-btn" style="margin-top: 2px;">Reproducir YouTube en Todos</button>
+        </div>
+
+        <div id="panelModoMp3" style="display: none;">
+          <label style="display: block; margin-bottom: 6px;">Elige una o varias canciones:</label>
+          <input type="file" id="fileInput" accept="audio/*" multiple style="width: 100%; color: #ccc;">
+          <div id="colaContainer" style="display: none; margin-top: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <strong style="color: #1db954;">Lista (<span id="colaCount">0</span>):</strong>
+              <button id="btnSiguiente" class="btn-mini secondary">Siguiente &#9197;</button>
+            </div>
+            <div id="colaLista" class="cola-lista"></div>
           </div>
-          <div id="colaLista" class="cola-lista"></div>
         </div>
       </div>
 
+      <div id="ytWrapper" class="yt-wrapper">
+        <div id="ytPlayer"></div>
+      </div>
       <audio id="player" controls></audio>
+
       <button id="btnSyncAhora" class="btn-mini secondary" style="width: 100%; margin-top: 8px; display: none;">
         Sincronizar ahora
       </button>
+
+      <div class="panel-box">
+        <strong style="color: #1db954;">Cola Colaborativa (Jukebox):</strong>
+        <div style="display: flex; gap: 6px; margin-top: 8px;">
+          <input type="text" id="jbUrlInput" placeholder="Pega enlace YouTube para pedir..." style="margin-bottom: 0; text-align: left; font-size: 0.82rem; padding: 8px;">
+          <button type="button" id="btnJbPedir" class="btn-mini" style="white-space: nowrap;">+ Pedir</button>
+        </div>
+        <div id="jukeboxLista" class="cola-lista" style="margin-top: 8px;">
+          <div style="color: #888; font-size: 0.8rem;">Nadie ha pedido canciones aún.</div>
+        </div>
+      </div>
 
       <div class="panel-box">
         <label>Ajuste parlante: <strong id="offsetVal">0</strong> ms</label>
@@ -276,8 +330,120 @@
 
     <div class="footer">JuntaSound v4.0 · Creado por Felix</div>
   </div>
+<body>
+  <div class="card">
+    <img src="/logo.jpg" alt="JuntaSound" class="logo-header" onerror="this.style.display='none'">
+    <h2>JuntaSound</h2>
+    <div class="sub">Sincroniza parlantes Bluetooth sin importar la marca</div>
 
+    <div id="pantallaInicio">
+      <input type="text" id="nombreInput" placeholder="Tu nombre o apodo">
+      <input type="password" id="claveAdminInput" placeholder="Clave de anfitrión">
+      <button id="btnCrearSala">+ Crear Nueva Fiesta / Sala</button>
+
+      <div class="divider"><span>O únete con código</span></div>
+
+      <input type="text" id="codigoInput" placeholder="Código de sala (ej. A4K9)" maxlength="4" style="text-transform: uppercase;">
+      <button id="btnUnirseSala" class="secondary">Pedir Acceso a la Sala</button>
+      <div class="status" id="statusInicio"></div>
+    </div>
+
+    <div id="pantallaApp" style="display: none;">
+      <div class="room-header">
+        <span>Sala: <span class="room-code" id="codigoDisplay">----</span></span>
+        <div style="display: flex; gap: 6px;">
+          <button id="btnCopiarLink" class="btn-mini secondary">Compartir</button>
+          <button id="btnSalirSala" class="btn-mini btn-rechazar">Salir</button>
+        </div>
+      </div>
+
+      <div class="dj-badge">DJ actual: <strong id="djActual">Nadie</strong></div>
+      <div id="tipDnd" class="tip-dnd">
+        Tip DJ: Activa <strong>No Molestar</strong> en tu celular para que una llamada no corte la música.
+      </div>
+
+      <div class="panel-box admin-panel" id="adminPanel">
+        <strong style="color: #1db954;">Sala de espera:</strong>
+        <div id="listaPendientes" style="color: #999; margin-top: 6px;">Nadie esperando...</div>
+      </div>
+
+      <button id="btnActivarAudio" class="warning" style="display: none;">Activar Audio en mi Celular</button>
+      <button id="btnSerDj" class="secondary">Transmitir mi música</button>
+
+      <div class="panel-box dj-panel" id="djPanel">
+        <div class="tabs-row">
+          <button type="button" id="tabYt" class="tab-btn activa-yt">YouTube (En vivo)</button>
+          <button type="button" id="tabMp3" class="tab-btn">Archivos MP3</button>
+        </div>
+
+        <div id="panelModoYt">
+          <input type="text" id="ytUrlInput" placeholder="Pega enlace de YouTube aquí..." style="margin-bottom: 6px; text-align: left;">
+          <input type="text" id="ytTituloInput" placeholder="Nombre de la canción (opcional)" style="margin-bottom: 6px; text-align: left;">
+          <button type="button" id="btnLanzarYt" class="youtube-btn" style="margin-top: 2px;">Reproducir YouTube en Todos</button>
+        </div>
+
+        <div id="panelModoMp3" style="display: none;">
+          <label style="display: block; margin-bottom: 6px;">Elige una o varias canciones:</label>
+          <input type="file" id="fileInput" accept="audio/*" multiple style="width: 100%; color: #ccc;">
+          <div id="colaContainer" style="display: none; margin-top: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <strong style="color: #1db954;">Lista (<span id="colaCount">0</span>):</strong>
+              <button id="btnSiguiente" class="btn-mini secondary">Siguiente &#9197;</button>
+            </div>
+            <div id="colaLista" class="cola-lista"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="ytWrapper" class="yt-wrapper">
+        <div id="ytPlayer"></div>
+      </div>
+      <audio id="player" controls></audio>
+
+      <button id="btnSyncAhora" class="btn-mini secondary" style="width: 100%; margin-top: 8px; display: none;">
+        Sincronizar ahora
+      </button>
+
+      <div class="panel-box">
+        <strong style="color: #1db954;">Cola Colaborativa (Jukebox):</strong>
+        <div style="display: flex; gap: 6px; margin-top: 8px;">
+          <input type="text" id="jbUrlInput" placeholder="Pega enlace YouTube para pedir..." style="margin-bottom: 0; text-align: left; font-size: 0.82rem; padding: 8px;">
+          <button type="button" id="btnJbPedir" class="btn-mini" style="white-space: nowrap;">+ Pedir</button>
+        </div>
+        <div id="jukeboxLista" class="cola-lista" style="margin-top: 8px;">
+          <div style="color: #888; font-size: 0.8rem;">Nadie ha pedido canciones aún.</div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <label>Ajuste parlante: <strong id="offsetVal">0</strong> ms</label>
+        <div class="preset-row">
+          <button type="button" class="preset-btn" data-ms="0">Cable (0)</button>
+          <button type="button" class="preset-btn" data-ms="120">JBL/Sony (+120)</button>
+          <button type="button" class="preset-btn" data-ms="200">Genérico (+200)</button>
+        </div>
+        <div class="cal-controls">
+          <button id="btnMenosMs">-10</button>
+          <input type="range" id="offsetRange" min="-500" max="500" value="0" step="10" style="flex: 1;">
+          <button id="btnMasMs">+10</button>
+        </div>
+        <div style="font-size: 0.72rem; color: #888; margin-top: 4px;">
+          Ajusta en vivo si escuchas eco entre parlantes.
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <strong style="color: #ccc;">En la fiesta (<span id="countConectados">1</span>):</strong>
+        <div id="listaConectados" style="margin-top: 6px;"></div>
+      </div>
+
+      <div class="status" id="status">Conectado</div>
+    </div>
+
+    <div class="footer">JuntaSound v4.0 · Creado por Felix</div>
+  </div>
   <script src="/socket.io/socket.io.js"></script>
+  <script src="https://www.youtube.com/iframe_api"></script>
   <script>
     const socket = io();
     const params = new URLSearchParams(window.location.search);
@@ -303,6 +469,20 @@
     const btnActivarAudio = document.getElementById('btnActivarAudio');
     const btnSerDj = document.getElementById('btnSerDj');
     const djPanel = document.getElementById('djPanel');
+
+    const tabYt = document.getElementById('tabYt');
+    const tabMp3 = document.getElementById('tabMp3');
+    const panelModoYt = document.getElementById('panelModoYt');
+    const panelModoMp3 = document.getElementById('panelModoMp3');
+    const ytUrlInput = document.getElementById('ytUrlInput');
+    const ytTituloInput = document.getElementById('ytTituloInput');
+    const btnLanzarYt = document.getElementById('btnLanzarYt');
+    const ytWrapper = document.getElementById('ytWrapper');
+
+    const jbUrlInput = document.getElementById('jbUrlInput');
+    const btnJbPedir = document.getElementById('btnJbPedir');
+    const jukeboxLista = document.getElementById('jukeboxLista');
+
     const fileInput = document.getElementById('fileInput');
     const colaContainer = document.getElementById('colaContainer');
     const colaCount = document.getElementById('colaCount');
@@ -326,6 +506,192 @@
     let indiceActual = 0;
     let wakeLock = null;
     let timerRate = null;
+
+    let modoActual = 'mp3';
+    let ytPlayer = null;
+    let ytListo = false;
+    let ytVideoPendiente = null;
+    let ultimoTiempoYtDj = 0;
+
+    window.onYouTubeIframeAPIReady = function () {
+      ytPlayer = new YT.Player('ytPlayer', {
+        height: '100%',
+        width: '100%',
+        playerVars: {
+          playsinline: 1,
+          rel: 0,
+          modestbranding: 1
+        },
+        events: {
+          onReady: () => {
+            ytListo = true;
+            if (ytVideoPendiente) {
+              iniciarVideoYoutube(ytVideoPendiente);
+              ytVideoPendiente = null;
+            }
+          },
+          onStateChange: (event) => {
+            if (!soyDj || ignorarEventos || modoActual !== 'youtube') return;
+            if (event.data === YT.PlayerState.PLAYING) {
+              socket.emit('control', {
+                reproduciendo: true,
+                tiempo: ytPlayer.getCurrentTime()
+              });
+            } else if (event.data === YT.PlayerState.PAUSED) {
+              socket.emit('control', {
+                reproduciendo: false,
+                tiempo: ytPlayer.getCurrentTime()
+              });
+            }
+          }
+        }
+      });
+    };
+
+    function extraerIdYoutube(url) {
+      if (!url) return null;
+      const limpio = url.trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(limpio)) return limpio;
+      const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+      const match = limpio.match(regex);
+      return match ? match[1] : null;
+    }
+
+    async function obtenerTituloYoutube(videoId) {
+      try {
+              const res = await fetch('https://noembed' + '.com/embed?url=' + 'https://www.youtube' + '.com/watch?v=' + videoId);
+
+
+        const data = await res.json();
+        return data.title || `YouTube (${videoId})`;
+      } catch (_) {
+        return `YouTube (${videoId})`;
+      }
+    }
+
+    function cambiarVistaReproductor(modo) {
+      modoActual = modo;
+      if (modo === 'youtube') {
+        player.pause();
+        player.style.display = 'none';
+        ytWrapper.style.display = 'block';
+      } else {
+        if (ytListo && ytPlayer && ytPlayer.pauseVideo) {
+          ytPlayer.pauseVideo();
+        }
+        ytWrapper.style.display = 'none';
+        player.style.display = 'block';
+      }
+    }
+
+    function iniciarVideoYoutube(estado) {
+      cambiarVistaReproductor('youtube');
+      ultimoEstado = estado;
+      status.textContent = 'YouTube: ' + (estado.cancionActual || estado.videoId);
+
+      if (!ytListo || !ytPlayer) {
+        ytVideoPendiente = estado;
+        return;
+      }
+
+      ignorarEventos = true;
+      const tiempoObjetivo = soyDj ? (estado.tiempo || 0) : calcularTiempoObjetivo();
+
+      if (estado.reproduciendo) {
+        ytPlayer.loadVideoById({ videoId: estado.videoId, startSeconds: tiempoObjetivo });
+      } else {
+        ytPlayer.cueVideoById({ videoId: estado.videoId, startSeconds: tiempoObjetivo });
+      }
+      setTimeout(() => { ignorarEventos = false; }, 600);
+    }
+
+    tabYt.addEventListener('click', () => {
+      tabYt.className = 'tab-btn activa-yt';
+      tabMp3.className = 'tab-btn';
+      panelModoYt.style.display = 'block';
+      panelModoMp3.style.display = 'none';
+    });
+
+    tabMp3.addEventListener('click', () => {
+      tabMp3.className = 'tab-btn activa';
+      tabYt.className = 'tab-btn';
+      panelModoMp3.style.display = 'block';
+      panelModoYt.style.display = 'none';
+    });
+
+    btnLanzarYt.addEventListener('click', async () => {
+      if (!soyDj) return;
+      const videoId = extraerIdYoutube(ytUrlInput.value);
+      if (!videoId) {
+        status.textContent = 'Enlace de YouTube no válido.';
+        return;
+      }
+      btnLanzarYt.disabled = true;
+      let titulo = ytTituloInput.value.trim();
+      if (!titulo) {
+        titulo = await obtenerTituloYoutube(videoId);
+      }
+      ytUrlInput.value = '';
+      ytTituloInput.value = '';
+      btnLanzarYt.disabled = false;
+      socket.emit('cargar_youtube', { videoId, titulo });
+    });
+
+    setInterval(() => {
+      if (soyDj && modoActual === 'youtube' && ytListo && ytPlayer && ytPlayer.getPlayerState) {
+        const estadoYt = ytPlayer.getPlayerState();
+        if (estadoYt === YT.PlayerState.PLAYING) {
+          const actual = ytPlayer.getCurrentTime();
+          if (Math.abs(actual - ultimoTiempoYtDj) > 2.2) {
+            socket.emit('control', { reproduciendo: true, tiempo: actual });
+          }
+          ultimoTiempoYtDj = actual;
+        }
+      }
+    }, 1000);
+    btnJbPedir.addEventListener('click', async () => {
+      const videoId = extraerIdYoutube(jbUrlInput.value);
+      if (!videoId) {
+        status.textContent = 'Pega un enlace válido de YouTube para pedir.';
+        return;
+      }
+      btnJbPedir.disabled = true;
+      const titulo = await obtenerTituloYoutube(videoId);
+      jbUrlInput.value = '';
+      btnJbPedir.disabled = false;
+      socket.emit('jukebox_sugerir', { videoId, titulo });
+      status.textContent = 'Canción añadida a la cola colaborativa.';
+    });
+
+    socket.on('actualizar_jukebox', (lista) => {
+      if (!lista || lista.length === 0) {
+        jukeboxLista.innerHTML = '<div style="color: #888; font-size: 0.8rem;">Nadie ha pedido canciones aún.</div>';
+        return;
+      }
+      jukeboxLista.innerHTML = '';
+      lista.forEach((item) => {
+        const yaVote = item.votantes.includes(socket.id);
+        const div = document.createElement('div');
+        div.className = 'item-row';
+        const btnPlayDj = soyDj
+          ? `<button class="btn-mini" onclick="lanzarDesdeJukebox('${item.id}', '${item.videoId}', '${item.titulo.replace(/'/g, "\\'")}')">&#9654;</button>`
+          : '';
+        const btnDel = (soyDj || soyAdmin)
+          ? `<button class="btn-mini btn-rechazar" onclick="eliminarJukebox('${item.id}')">X</button>`
+          : '';
+
+        div.innerHTML = `<div class="jukebox-info"> <div class="jukebox-titulo">${item.titulo}</div> <div class="jukebox-autor">Pedida por ${item.sugeridoPor}</div> </div> <div style="display: flex; gap: 4px; align-items: center;"> <button class="btn-mini btn-voto ${yaVote ? 'votado' : ''}" onclick="votarJukebox('${item.id}')">&#128077; ${item.votosCount}</button> ${btnPlayDj} ${btnDel} </div>`;
+        jukeboxLista.appendChild(div);
+      });
+    });
+
+    window.votarJukebox = (itemId) => socket.emit('jukebox_votar', itemId);
+    window.eliminarJukebox = (itemId) => socket.emit('jukebox_eliminar', itemId);
+    window.lanzarDesdeJukebox = (itemId, videoId, titulo) => {
+      if (!soyDj) return;
+      socket.emit('cargar_youtube', { videoId, titulo });
+      socket.emit('jukebox_eliminar', itemId);
+    };
 
     function ejecutarRafagaNtp() {
       muestrasNtp = [];
@@ -445,6 +811,9 @@
       activarWakeLock();
       ejecutarRafagaNtp();
       actualizarEstadoDj(estado.djId, estado.djNombre);
+      if (estado.modo === 'youtube' && estado.videoId) {
+        iniciarVideoYoutube(estado);
+      }
     });
 
     btnSalirSala.addEventListener('click', () => {
@@ -504,10 +873,17 @@
     window.expulsar = (targetId) => socket.emit('expulsar_usuario', targetId);
 
     btnActivarAudio.addEventListener('click', () => {
-      player.play().then(() => {
+      if (modoActual === 'youtube' && ytListo && ytPlayer) {
+        ytPlayer.unMute();
+        ytPlayer.playVideo();
         btnActivarAudio.style.display = 'none';
         if (!soyDj && ultimoEstado) aplicarSincronizacion(true);
-      }).catch(() => {});
+      } else {
+        player.play().then(() => {
+          btnActivarAudio.style.display = 'none';
+          if (!soyDj && ultimoEstado) aplicarSincronizacion(true);
+        }).catch(() => {});
+      }
     });
 
     btnSerDj.addEventListener('click', () => socket.emit('pedir_dj'));
@@ -521,7 +897,7 @@
         btnSyncAhora.style.display = 'none';
         btnSerDj.textContent = 'Estás transmitiendo tú';
         btnSerDj.disabled = true;
-        status.textContent = 'Elige canciones (la pista actual sigue sonando)';
+        status.textContent = 'Elige YouTube o MP3 (la pista actual sigue sonando)';
       } else {
         djPanel.style.display = 'none';
         tipDnd.style.display = 'none';
@@ -533,6 +909,10 @@
     }
 
     socket.on('cambio_dj', ({ djId, djNombre }) => actualizarEstadoDj(djId, djNombre));
+
+    socket.on('cargar_youtube_cliente', (estado) => {
+      iniciarVideoYoutube(estado);
+    });
 
     function renderizarCola() {
       if (colaArchivos.length === 0) {
@@ -552,6 +932,7 @@
 
     function transmitirIndice(idx, autoPlay) {
       if (!soyDj || idx < 0 || idx >= colaArchivos.length) return;
+      cambiarVistaReproductor('mp3');
       indiceActual = idx;
       renderizarCola();
       const file = colaArchivos[indiceActual];
@@ -585,8 +966,8 @@
       colaArchivos = colaArchivos.concat(files);
       fileInput.value = '';
 
-      if (estabaVacia) {
-        transmitirIndice(0, true);
+      if (estabaVacia || modoActual !== 'mp3') {
+        transmitirIndice(estabaVacia ? 0 : indiceActual, true);
       } else {
         renderizarCola();
         status.textContent = `Lista actualizada (${colaArchivos.length} canciones)`;
@@ -606,12 +987,14 @@
     });
 
     socket.on('cargar_cancion', (datos) => {
+      cambiarVistaReproductor('mp3');
       const blob = new Blob([datos.buffer], { type: datos.mimeType || 'audio/mpeg' });
       player.src = URL.createObjectURL(blob);
       status.textContent = 'Canción lista: ' + datos.nombreCancion;
       if (datos.autoPlay || (ultimoEstado && ultimoEstado.reproduciendo)) {
         ultimoEstado = {
           ...(ultimoEstado || {}),
+          modo: 'mp3',
           reproduciendo: true,
           tiempo: 0,
           timestamp: Date.now() + desfaseRelojServidor
@@ -622,7 +1005,7 @@
 
     ['play', 'pause', 'seeked'].forEach(evento => {
       player.addEventListener(evento, () => {
-        if (!soyDj || ignorarEventos) return;
+        if (!soyDj || ignorarEventos || modoActual !== 'mp3') return;
         socket.emit('control', {
           reproduciendo: !player.paused,
           tiempo: player.currentTime
@@ -643,9 +1026,45 @@
     }
 
     function aplicarSincronizacion(forzarSalto = false) {
-      if (soyDj || !ultimoEstado || !player.src) return;
+      if (soyDj || !ultimoEstado) return;
       ignorarEventos = true;
       const tiempoObjetivo = calcularTiempoObjetivo();
+
+      if (modoActual === 'youtube') {
+        if (ytListo && ytPlayer && ytPlayer.seekTo) {
+          if (ultimoEstado.reproduciendo) {
+            const actualYt = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+            const diff = tiempoObjetivo - actualYt;
+            const absDiff = Math.abs(diff);
+
+            if (forzarSalto || absDiff > 0.35) {
+              ytPlayer.setPlaybackRate(1.0);
+              ytPlayer.seekTo(tiempoObjetivo, true);
+            } else if (absDiff >= 0.05) {
+              clearTimeout(timerRate);
+              ytPlayer.setPlaybackRate(diff > 0 ? 1.05 : 0.95);
+              timerRate = setTimeout(() => {
+                if (ytPlayer && ytPlayer.setPlaybackRate) ytPlayer.setPlaybackRate(1.0);
+              }, 2000);
+            }
+            ytPlayer.playVideo();
+            if (ytPlayer.isMuted && ytPlayer.isMuted()) {
+              btnActivarAudio.style.display = 'block';
+            }
+          } else {
+            ytPlayer.setPlaybackRate(1.0);
+            ytPlayer.seekTo(tiempoObjetivo, true);
+            ytPlayer.pauseVideo();
+          }
+        }
+        setTimeout(() => { ignorarEventos = false; }, 250);
+        return;
+      }
+
+      if (!player.src) {
+        ignorarEventos = false;
+        return;
+      }
 
       if (ultimoEstado.reproduciendo) {
         const diff = tiempoObjetivo - player.currentTime;
@@ -675,8 +1094,12 @@
     }
 
     setInterval(() => {
-      if (!soyDj && ultimoEstado && ultimoEstado.reproduciendo && !player.paused) {
-        aplicarSincronizacion(false);
+      if (!soyDj && ultimoEstado && ultimoEstado.reproduciendo) {
+        if (modoActual === 'mp3' && !player.paused) {
+          aplicarSincronizacion(false);
+        } else if (modoActual === 'youtube' && ytListo && ytPlayer && ytPlayer.getPlayerState && ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) {
+          aplicarSincronizacion(false);
+        }
       }
     }, 10000);
 
@@ -705,9 +1128,13 @@
         btn.classList.toggle('activo', parseInt(btn.dataset.ms, 10) === ajusteMs);
       });
 
-      if (!soyDj && player.src && !player.paused) {
+      if (!soyDj) {
         const diferenciaSegundos = (ajusteMs - valorAnterior) / 1000;
-        player.currentTime = Math.max(0, player.currentTime + diferenciaSegundos);
+        if (modoActual === 'mp3' && player.src && !player.paused) {
+          player.currentTime = Math.max(0, player.currentTime + diferenciaSegundos);
+        } else if (modoActual === 'youtube' && ytListo && ytPlayer && ytPlayer.getCurrentTime) {
+          ytPlayer.seekTo(Math.max(0, ytPlayer.getCurrentTime() + diferenciaSegundos), true);
+        }
       }
     }
 
