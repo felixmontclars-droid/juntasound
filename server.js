@@ -11,6 +11,7 @@ const io = new Server(server, {
 app.use(express.static('public'));
 
 const salas = {};
+const DURACION_DEMO_MS = 7 * 60 * 1000;
 
 function generarCodigoSala() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -57,9 +58,8 @@ function emitirJukebox(codigo) {
 function cerrarSalaDefinitiva(codigo, motivo = 'El anfitrión cerró la sala.') {
   const sala = salas[codigo];
   if (!sala) return;
-  if (sala.timerDesconexionAdmin) {
-    clearTimeout(sala.timerDesconexionAdmin);
-  }
+  if (sala.timerDesconexionAdmin) clearTimeout(sala.timerDesconexionAdmin);
+  if (sala.timerDemo) clearTimeout(sala.timerDemo);
   io.to(codigo).emit('sala_cerrada', motivo);
   delete salas[codigo];
 }
@@ -72,23 +72,31 @@ io.on('connection', (socket) => {
     });
   });
 
-  socket.on('crear_sala', ({ nombre, clave }) => {
-    const clavesPermitidas = (process.env.CLAVE_ADMIN || '')
-      .split(',')
-      .map(c => c.trim())
-      .filter(Boolean);
+  socket.on('crear_sala', ({ nombre, clave, esDemo }) => {
+    const modoDemo = Boolean(esDemo);
 
-    if (clavesPermitidas.length > 0 && !clavesPermitidas.includes((clave || '').trim())) {
-      socket.emit('error_sala', 'Clave de anfitrión incorrecta.');
-      return;
+    if (!modoDemo) {
+      const clavesPermitidas = (process.env.CLAVE_ADMIN || '')
+        .split(',')
+        .map(c => c.trim())
+        .filter(Boolean);
+
+      if (clavesPermitidas.length > 0 && !clavesPermitidas.includes((clave || '').trim())) {
+        socket.emit('error_sala', 'Clave de anfitrión incorrecta.');
+        return;
+      }
     }
 
     const codigo = generarCodigoSala();
-    const nombreFinal = (nombre || '').trim() || 'Anfitrión';
+    const nombreFinal = (nombre || '').trim() || (modoDemo ? 'Usuario Demo' : 'Anfitrión');
+    const expiraEn = modoDemo ? Date.now() + DURACION_DEMO_MS : null;
 
     salas[codigo] = {
       adminId: socket.id,
       adminNombre: nombreFinal,
+      esDemo: modoDemo,
+      expiraEn,
+      timerDemo: null,
       timerDesconexionAdmin: null,
       pendientes: {},
       autorizados: new Set([socket.id]),
@@ -107,6 +115,12 @@ io.on('connection', (socket) => {
       }
     };
 
+    if (modoDemo) {
+      salas[codigo].timerDemo = setTimeout(() => {
+        cerrarSalaDefinitiva(codigo, 'DEMO_EXPIRADA');
+      }, DURACION_DEMO_MS);
+    }
+
     socket.join(codigo);
     socket.data.sala = codigo;
     socket.data.nombre = nombreFinal;
@@ -114,6 +128,8 @@ io.on('connection', (socket) => {
     socket.emit('acceso_concedido', {
       codigo,
       esAdmin: true,
+      esDemo: modoDemo,
+      expiraEn,
       estado: salas[codigo].estadoActual,
       fotos: salas[codigo].fotos
     });
@@ -130,14 +146,16 @@ io.on('connection', (socket) => {
       return;
     }
 
-    const clavesPermitidas = (process.env.CLAVE_ADMIN || '')
-      .split(',')
-      .map(c => c.trim())
-      .filter(Boolean);
+    if (!sala.esDemo) {
+      const clavesPermitidas = (process.env.CLAVE_ADMIN || '')
+        .split(',')
+        .map(c => c.trim())
+        .filter(Boolean);
 
-    if (clavesPermitidas.length > 0 && !clavesPermitidas.includes((clave || '').trim())) {
-      socket.emit('error_reconexion');
-      return;
+      if (clavesPermitidas.length > 0 && !clavesPermitidas.includes((clave || '').trim())) {
+        socket.emit('error_reconexion');
+        return;
+      }
     }
 
     if (sala.timerDesconexionAdmin) {
@@ -161,6 +179,8 @@ io.on('connection', (socket) => {
     socket.emit('acceso_concedido', {
       codigo: cod,
       esAdmin: true,
+      esDemo: sala.esDemo,
+      expiraEn: sala.expiraEn,
       estado: sala.estadoActual,
       fotos: sala.fotos
     });
@@ -180,6 +200,11 @@ io.on('connection', (socket) => {
 
     if (!sala) {
       socket.emit('error_sala', 'La sala no existe o ya se cerró.');
+      return;
+    }
+
+    if (sala.esDemo && sala.autorizados.size >= 2) {
+      socket.emit('error_sala', 'La sala Demo permite máximo 2 dispositivos.');
       return;
     }
 
@@ -204,11 +229,17 @@ io.on('connection', (socket) => {
     if (!targetSocket) return;
 
     if (aceptar) {
+      if (sala.esDemo && sala.autorizados.size >= 2) {
+        targetSocket.emit('error_sala', 'La sala Demo ya alcanzó su límite de 2 dispositivos.');
+        return;
+      }
       sala.autorizados.add(targetId);
       targetSocket.join(cod);
       targetSocket.emit('acceso_concedido', {
         codigo: cod,
         esAdmin: false,
+        esDemo: sala.esDemo,
+        expiraEn: sala.expiraEn,
         estado: sala.estadoActual,
         fotos: sala.fotos
       });
@@ -353,7 +384,6 @@ io.on('connection', (socket) => {
     emitirJukebox(cod);
   });
 
-  // Cámara de Recuerdos Compartida
   socket.on('subir_foto', (dataUrl) => {
     const cod = socket.data.sala;
     const sala = salas[cod];
@@ -437,5 +467,5 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`JuntaSound v4.0 FINAL listo en el puerto ${PORT}`);
+  console.log(`JuntaSound v4.1 DEMO+YT listo en el puerto ${PORT}`);
 });
