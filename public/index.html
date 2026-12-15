@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+  <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -44,7 +44,7 @@
     }
     h2 { margin: 0 0 6px 0; color: #1db954; }
     .sub { font-size: 0.85rem; color: #aaa; margin-bottom: 16px; }
-    input[type="text"], input[type="password"] {
+    input[type="text"], input[type="password"], select {
       width: 100%;
       padding: 11px;
       border-radius: 8px;
@@ -90,6 +90,16 @@
       border-radius: 12px;
       margin-bottom: 10px;
       font-size: 0.8rem;
+      display: none;
+    }
+    .rent-banner {
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid #3b82f6;
+      color: #93c5fd;
+      padding: 7px 10px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      font-size: 0.78rem;
       display: none;
     }
     .modal-ventas {
@@ -150,6 +160,7 @@
       font-size: 0.85rem;
     }
     .admin-panel { border: 1px solid #1db954; display: none; }
+    .maestra-panel { border: 1px solid #f59e0b; display: none; }
     .dj-panel { display: none; }
     .tabs-row { display: flex; gap: 6px; margin-bottom: 10px; }
     .tab-btn {
@@ -286,7 +297,7 @@
 
     <div id="pantallaInicio">
       <input type="text" id="nombreInput" placeholder="Tu nombre o apodo">
-      <input type="password" id="claveAdminInput" placeholder="Clave de anfitrión">
+      <input type="password" id="claveAdminInput" placeholder="Clave de anfitrión o código de alquiler">
       <button id="btnCrearSala">+ Crear Nueva Fiesta / Sala</button>
 
       <div class="divider"><span>O únete con código</span></div>
@@ -306,15 +317,13 @@
     <div id="pantallaDemoExpirada" class="modal-ventas">
       <h3 style="margin: 0 0 8px 0; color: #1db954;">&#9200; ¡Tu Demo de 7 min terminó!</h3>
       <p style="font-size: 0.86rem; color: #ccc; margin: 0 0 10px 0;">
-        ¿Te gustó cómo sincroniza los parlantes? Adquiere tu acceso ilimitado o alquílalo para tu evento o negocio.
+        ¿Te gustó cómo sincroniza los parlantes? Adquiere tu acceso ilimitado o alquílalo desde 12 horas hasta 30 días.
       </p>
       <a id="btnWhatsAppVentas" href="#" target="_blank" class="btn-wa">
         &#128172; Escribir al WhatsApp (+591 79022024)
       </a>
       <button type="button" id="btnVolverInicio" class="secondary" style="margin-top: 10px;">Volver al inicio</button>
-          
     </div>
-
 
     <div id="pantallaApp" style="display: none;">
       <div id="demoBanner" class="demo-banner">
@@ -322,6 +331,10 @@
         <div style="font-size: 0.72rem; color: #fde68a; margin-top: 3px;">
           Guía rápida: 1. Elige YouTube o MP3 → 2. Comparte el código (máx. 2 equipos) → 3. Ajusta ms si hay eco.
         </div>
+      </div>
+
+      <div id="rentBanner" class="rent-banner">
+        &#128273; Pase de alquiler activo hasta: <strong id="rentExpiraDisplay">--</strong>
       </div>
 
       <div class="room-header">
@@ -335,6 +348,29 @@
       <div class="dj-badge">DJ actual: <strong id="djActual">Nadie</strong></div>
       <div id="tipDnd" class="tip-dnd">
         Tip DJ: Activa <strong>No Molestar</strong> en tu celular para que una llamada no corte la música.
+      </div>
+
+      <div class="panel-box maestra-panel" id="maestraPanel">
+        <strong style="color: #f59e0b;">&#128273; Panel de Alquileres (Solo Félix)</strong>
+        <div style="font-size: 0.74rem; color: #bbb; margin: 4px 0 8px 0;">
+          Genera un código único que vence solo al cumplirse el tiempo (no necesitas entrar a Render).
+        </div>
+        <div style="display: flex; gap: 6px;">
+          <select id="selectHorasAlquiler" style="margin-bottom: 0; padding: 8px; font-size: 0.82rem; flex: 1;">
+            <option value="12">12 horas (1 noche)</option>
+            <option value="24" selected>1 día (24 horas)</option>
+            <option value="72">3 días (fin de semana)</option>
+            <option value="168">7 días (1 semana)</option>
+            <option value="360">15 días (quincena)</option>
+            <option value="720">30 días (mes completo)</option>
+          </select>
+          <button type="button" id="btnGenerarAlquiler" class="btn-mini warning" style="white-space: nowrap;">Generar</button>
+        </div>
+        <div id="resultadoAlquiler" style="display: none; margin-top: 8px; background: #1a1a1a; padding: 8px; border-radius: 8px; text-align: center;">
+          <div style="font-size: 0.72rem; color: #aaa;">Código generado (tócalo para copiar):</div>
+          <div id="codigoAlquilerTexto" style="font-size: 1.05rem; font-weight: bold; color: #1db954; letter-spacing: 1px; margin: 4px 0; cursor: pointer;"></div>
+          <div id="expiraAlquilerTexto" style="font-size: 0.7rem; color: #888;"></div>
+        </div>
       </div>
 
       <div class="panel-box admin-panel" id="adminPanel">
@@ -431,7 +467,7 @@
       <div class="status" id="status">Conectado</div>
     </div>
 
-    <div class="footer">JuntaSound v4.1 · Creado por Felix</div>
+    <div class="footer">JuntaSound v4.2 · Creado por Felix</div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
@@ -454,6 +490,8 @@
     const pantallaApp = document.getElementById('pantallaApp');
     const demoBanner = document.getElementById('demoBanner');
     const timerDemoDisplay = document.getElementById('timerDemoDisplay');
+    const rentBanner = document.getElementById('rentBanner');
+    const rentExpiraDisplay = document.getElementById('rentExpiraDisplay');
     const nombreInput = document.getElementById('nombreInput');
     const claveAdminInput = document.getElementById('claveAdminInput');
     const codigoInput = document.getElementById('codigoInput');
@@ -466,6 +504,12 @@
     const codigoDisplay = document.getElementById('codigoDisplay');
     const btnCopiarLink = document.getElementById('btnCopiarLink');
     const btnSalirSala = document.getElementById('btnSalirSala');
+    const maestraPanel = document.getElementById('maestraPanel');
+    const selectHorasAlquiler = document.getElementById('selectHorasAlquiler');
+    const btnGenerarAlquiler = document.getElementById('btnGenerarAlquiler');
+    const resultadoAlquiler = document.getElementById('resultadoAlquiler');
+    const codigoAlquilerTexto = document.getElementById('codigoAlquilerTexto');
+    const expiraAlquilerTexto = document.getElementById('expiraAlquilerTexto');
     const adminPanel = document.getElementById('adminPanel');
     const listaPendientes = document.getElementById('listaPendientes');
     const listaConectados = document.getElementById('listaConectados');
@@ -507,6 +551,7 @@
 
     let soyDj = false;
     let soyAdmin = false;
+    let soyMaestra = false;
     let esSalaDemo = false;
     let timerDemoInterval = null;
     let ignorarEventos = false;
@@ -642,6 +687,7 @@
       }
       setTimeout(() => { ignorarEventos = false; }, 700);
     }
+
     tabYt.addEventListener('click', () => {
       tabYt.className = 'tab-btn activa-yt';
       tabMp3.className = 'tab-btn';
@@ -686,7 +732,6 @@
         }
       }
     }, 1000);
-
     function iniciarAnalizadorAudio() {
       try {
         if (!audioCtx) {
@@ -843,6 +888,30 @@
       socket.emit('cargar_youtube', { videoId, titulo });
       socket.emit('jukebox_eliminar', itemId);
     };
+
+    btnGenerarAlquiler.addEventListener('click', () => {
+      const horas = parseInt(selectHorasAlquiler.value, 10);
+      socket.emit('generar_codigo_alquiler', { horas });
+    });
+
+    socket.on('codigo_alquiler_generado', ({ codigo, horas, expiraEn }) => {
+      resultadoAlquiler.style.display = 'block';
+      codigoAlquilerTexto.textContent = codigo;
+      const fecha = new Date(expiraEn).toLocaleString();
+      expiraAlquilerTexto.textContent = `Válido por ${horas}h · Vence: ${fecha}`;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(codigo).catch(() => {});
+      }
+    });
+
+    codigoAlquilerTexto.addEventListener('click', () => {
+      const cod = codigoAlquilerTexto.textContent;
+      if (cod && navigator.clipboard) {
+        navigator.clipboard.writeText(cod);
+        expiraAlquilerTexto.textContent = '¡Código copiado al portapapeles!';
+      }
+    });
+
     function ejecutarRafagaNtp() {
       muestrasNtp = [];
       for (let i = 0; i < 5; i++) {
@@ -992,9 +1061,10 @@
       timerDemoInterval = setInterval(actualizar, 1000);
     }
 
-    socket.on('acceso_concedido', ({ codigo, esAdmin, esDemo, expiraEn, estado, fotos }) => {
+    socket.on('acceso_concedido', ({ codigo, esAdmin, esMaestra, esDemo, expiraEn, estado, fotos }) => {
       salaActual = codigo;
       soyAdmin = esAdmin;
+      soyMaestra = Boolean(esMaestra);
       esSalaDemo = Boolean(esDemo);
       ultimoEstado = estado;
       codigoDisplay.textContent = codigo;
@@ -1003,7 +1073,13 @@
       pantallaApp.style.display = 'block';
       btnSalirSala.textContent = esAdmin ? 'Cerrar Sala' : 'Salir';
       if (esAdmin) adminPanel.style.display = 'block';
-      if (esSalaDemo) iniciarRelojDemo(expiraEn);
+      if (soyMaestra) maestraPanel.style.display = 'block';
+      if (esSalaDemo) {
+        iniciarRelojDemo(expiraEn);
+      } else if (expiraEn && esAdmin) {
+        rentBanner.style.display = 'block';
+        rentExpiraDisplay.textContent = new Date(expiraEn).toLocaleString();
+      }
       activarWakeLock();
       ejecutarRafagaNtp();
       actualizarEstadoDj(estado.djId, estado.djNombre);
@@ -1025,19 +1101,22 @@
       window.location.href = window.location.pathname;
     });
 
-    btnCopiarLink.addEventListener('click', () => {
+    btnCopiarLink.addEventListener('click', async () => {
       const url = `${window.location.origin}/?sala=${salaActual}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        btnCopiarLink.textContent = '¡Link copiado!';
+      } catch (_) {
+        prompt('Copia este enlace de invitación:', url);
+      }
       if (navigator.share) {
         navigator.share({
           title: 'Únete a mi fiesta en JuntaSound',
           text: `Entra a mi sala (${salaActual}) para escuchar música sincronizada:`,
           url
-        });
-      } else {
-        navigator.clipboard.writeText(url);
-        btnCopiarLink.textContent = '¡Copiado!';
-        setTimeout(() => btnCopiarLink.textContent = 'Compartir', 2000);
+        }).catch(() => {});
       }
+      setTimeout(() => { btnCopiarLink.textContent = 'Compartir'; }, 2500);
     });
 
     socket.on('actualizar_pendientes', (pendientes) => {
@@ -1350,3 +1429,4 @@
   </script>
 </body>
 </html>
+ 
