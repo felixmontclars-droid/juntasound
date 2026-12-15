@@ -1,5 +1,6 @@
 const express = require('express');
 const http = require('http');
+const crypto = require('crypto');
 const { Server } = require('socket.io');
 
 const app = express();
@@ -12,6 +13,79 @@ app.use(express.static('public'));
 
 const salas = {};
 const DURACION_DEMO_MS = 7 * 60 * 1000;
+
+function obtenerSecretoFirma() {
+  const base = (process.env.CLAVE_ADMIN || 'JUNTASOUND_SECRET').split(',')[0].trim();
+  return crypto.createHash('sha256').update(base + '_RENT_V4').digest('hex');
+}
+
+function generarCodigoAlquiler(horas) {
+  const expiraMs = Date.now() + Number(horas) * 60 * 60 * 1000;
+  const expiraSeg = Math.floor(expiraMs / 1000);
+  const base36 = expiraSeg.toString(36).toUpperCase();
+  const firma = crypto
+    .createHmac('sha256', obtenerSecretoFirma())
+    .update(base36)
+    .digest('hex')
+    .slice(0, 6)
+    .toUpperCase();
+  return `JS-${base36}-${firma}`;
+}
+
+function validarClaveAcceso(claveIngresada) {
+  const limpia = (claveIngresada || '').trim();
+  const entradas = (process.env.CLAVE_ADMIN || '')
+    .split(',')
+    .map(c => c.trim())
+    .filter(Boolean);
+
+  if (entradas.length === 0) {
+    return { valida: true, esMaestra: true, expiraEn: null };
+  }
+
+  const claveMaestra = entradas[0].split('|')[0].trim();
+  if (limpia === claveMaestra) {
+    return { valida: true, esMaestra: true, expiraEn: null };
+  }
+
+  const upper = limpia.toUpperCase();
+  if (upper.startsWith('JS-')) {
+    const partes = upper.split('-');
+    if (partes.length === 3) {
+      const [, base36, firma] = partes;
+      const esperada = crypto
+        .createHmac('sha256', obtenerSecretoFirma())
+        .update(base36)
+        .digest('hex')
+        .slice(0, 6)
+        .toUpperCase();
+
+      if (firma === esperada) {
+        const expiraMs = parseInt(base36, 36) * 1000;
+        if (Date.now() < expiraMs) {
+          return { valida: true, esMaestra: false, expiraEn: expiraMs };
+        }
+        return { valida: false, motivo: 'Este código de alquiler ya venció. Contacta a Félix (+591 79022024).' };
+      }
+    }
+  }
+
+  for (let i = 1; i < entradas.length; i++) {
+    const [claveItem, fechaLimite] = entradas[i].split('|').map(s => s.trim());
+    if (limpia === claveItem) {
+      if (fechaLimite) {
+        const limiteMs = new Date(fechaLimite + 'T23:59:59-04:00').getTime();
+        if (!isNaN(limiteMs) && Date.now() > limiteMs) {
+          return { valida: false, motivo: 'Tu alquiler venció el ' + fechaLimite + '. Contacta a Félix (+591 79022024).' };
+        }
+        return { valida: true, esMaestra: false, expiraEn: limiteMs };
+      }
+      return { valida: true, esMaestra: false, expiraEn: null };
+    }
+  }
+
+  return { valida: false, motivo: 'Clave de anfitrión incorrecta o vencida.' };
+}
 
 function generarCodigoSala() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -63,7 +137,6 @@ function cerrarSalaDefinitiva(codigo, motivo = 'El anfitrión cerró la sala.') 
   io.to(codigo).emit('sala_cerrada', motivo);
   delete salas[codigo];
 }
-
 io.on('connection', (socket) => {
   socket.on('ping_reloj', (clientTime) => {
     socket.emit('pong_reloj', {
@@ -72,29 +145,37 @@ io.on('connection', (socket) => {
     });
   });
 
+  socket.on('generar_codigo_alquiler', ({ horas }) => {
+    if (!socket.data.esMaestra) return;
+    const horasNum = Math.max(1, Math.min(720, parseInt(horas, 10) || 24));
+    const codigo = generarCodigoAlquiler(horasNum);
+    const expiraEn = Date.now() + horasNum * 60 * 60 * 1000;
+    socket.emit('codigo_alquiler_generado', { codigo, horas: horasNum, expiraEn });
+  });
+
   socket.on('crear_sala', ({ nombre, clave, esDemo }) => {
     const modoDemo = Boolean(esDemo);
+    let esMaestra = false;
+    let expiraEn = modoDemo ? Date.now() + DURACION_DEMO_MS : null;
 
     if (!modoDemo) {
-      const clavesPermitidas = (process.env.CLAVE_ADMIN || '')
-        .split(',')
-        .map(c => c.trim())
-        .filter(Boolean);
-
-      if (clavesPermitidas.length > 0 && !clavesPermitidas.includes((clave || '').trim())) {
-        socket.emit('error_sala', 'Clave de anfitrión incorrecta.');
+      const check = validarClaveAcceso(clave);
+      if (!check.valida) {
+        socket.emit('error_sala', check.motivo);
         return;
       }
+      esMaestra = check.esMaestra;
+      if (check.expiraEn) expiraEn = check.expiraEn;
     }
 
     const codigo = generarCodigoSala();
     const nombreFinal = (nombre || '').trim() || (modoDemo ? 'Usuario Demo' : 'Anfitrión');
-    const expiraEn = modoDemo ? Date.now() + DURACION_DEMO_MS : null;
 
     salas[codigo] = {
       adminId: socket.id,
       adminNombre: nombreFinal,
       esDemo: modoDemo,
+      esMaestra,
       expiraEn,
       timerDemo: null,
       timerDesconexionAdmin: null,
@@ -124,10 +205,12 @@ io.on('connection', (socket) => {
     socket.join(codigo);
     socket.data.sala = codigo;
     socket.data.nombre = nombreFinal;
+    socket.data.esMaestra = esMaestra;
 
     socket.emit('acceso_concedido', {
       codigo,
       esAdmin: true,
+      esMaestra,
       esDemo: modoDemo,
       expiraEn,
       estado: salas[codigo].estadoActual,
@@ -147,12 +230,8 @@ io.on('connection', (socket) => {
     }
 
     if (!sala.esDemo) {
-      const clavesPermitidas = (process.env.CLAVE_ADMIN || '')
-        .split(',')
-        .map(c => c.trim())
-        .filter(Boolean);
-
-      if (clavesPermitidas.length > 0 && !clavesPermitidas.includes((clave || '').trim())) {
+      const check = validarClaveAcceso(clave);
+      if (!check.valida) {
         socket.emit('error_reconexion');
         return;
       }
@@ -175,10 +254,12 @@ io.on('connection', (socket) => {
     socket.join(cod);
     socket.data.sala = cod;
     socket.data.nombre = (nombre || '').trim() || sala.adminNombre;
+    socket.data.esMaestra = sala.esMaestra;
 
     socket.emit('acceso_concedido', {
       codigo: cod,
       esAdmin: true,
+      esMaestra: sala.esMaestra,
       esDemo: sala.esDemo,
       expiraEn: sala.expiraEn,
       estado: sala.estadoActual,
@@ -238,6 +319,7 @@ io.on('connection', (socket) => {
       targetSocket.emit('acceso_concedido', {
         codigo: cod,
         esAdmin: false,
+        esMaestra: false,
         esDemo: sala.esDemo,
         expiraEn: sala.expiraEn,
         estado: sala.estadoActual,
@@ -467,5 +549,5 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`JuntaSound v4.1 DEMO+YT listo en el puerto ${PORT}`);
+  console.log(`JuntaSound v4.2 ALQUILER-AUTO listo en el puerto ${PORT}`);
 });
