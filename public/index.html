@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -8,7 +8,7 @@
   <link rel="apple-touch-icon" href="/logo.jpg">
   <meta property="og:title" content="JuntaSound — Sincronizador Multi-Parlante">
   <meta property="og:description" content="Une todos los parlantes Bluetooth de tus amigos en tiempo real.">
-  <meta property="og:image" content="https://onrender.com">
+  <meta property="og:image" content="/logo.jpg">
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -81,6 +81,35 @@
       font-size: 0.8rem;
       position: relative;
       top: -10px;
+    }
+    .demo-banner {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid #f59e0b;
+      color: #fbbf24;
+      padding: 8px 10px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+      display: none;
+    }
+    .modal-ventas {
+      display: none;
+      background: #252525;
+      border: 1px solid #1db954;
+      border-radius: 14px;
+      padding: 18px;
+      margin-top: 10px;
+    }
+    .btn-wa {
+      display: block;
+      background: #25d366;
+      color: #000;
+      text-decoration: none;
+      font-weight: bold;
+      padding: 12px;
+      border-radius: 24px;
+      margin-top: 12px;
+      font-size: 0.92rem;
     }
     .room-header {
       display: flex;
@@ -264,10 +293,37 @@
 
       <input type="text" id="codigoInput" placeholder="Código de sala (ej. A4K9)" maxlength="4" style="text-transform: uppercase;">
       <button id="btnUnirseSala" class="secondary">Pedir Acceso a la Sala</button>
+
+      <div class="divider"><span>¿Quieres probarla antes de comprar o alquilar?</span></div>
+      <button id="btnCrearDemo" class="warning">&#9889; Probar Demo Gratis (7 min)</button>
+      <a id="linkContactoInicio" href="#" target="_blank" style="display: block; margin-top: 10px; color: #1db954; font-size: 0.82rem; text-decoration: none;">
+        &#128172; Alquilar o comprar JuntaSound (WhatsApp)
+      </a>
+
       <div class="status" id="statusInicio"></div>
     </div>
 
+    <div id="pantallaDemoExpirada" class="modal-ventas">
+      <h3 style="margin: 0 0 8px 0; color: #1db954;">&#9200; ¡Tu Demo de 7 min terminó!</h3>
+      <p style="font-size: 0.86rem; color: #ccc; margin: 0 0 10px 0;">
+        ¿Te gustó cómo sincroniza los parlantes? Adquiere tu acceso ilimitado o alquílalo para tu evento o negocio.
+      </p>
+      <a id="btnWhatsAppVentas" href="#" target="_blank" class="btn-wa">
+        &#128172; Escribir al WhatsApp (+591 79022024)
+      </a>
+      <button type="button" id="btnVolverInicio" class="secondary" style="margin-top: 10px;">Volver al inicio</button>
+          
+    </div>
+
+
     <div id="pantallaApp" style="display: none;">
+      <div id="demoBanner" class="demo-banner">
+        <div><strong>MODO DEMO · Tiempo restante: <span id="timerDemoDisplay">07:00</span></strong></div>
+        <div style="font-size: 0.72rem; color: #fde68a; margin-top: 3px;">
+          Guía rápida: 1. Elige YouTube o MP3 → 2. Comparte el código (máx. 2 equipos) → 3. Ajusta ms si hay eco.
+        </div>
+      </div>
+
       <div class="room-header">
         <span>Sala: <span class="room-code" id="codigoDisplay">----</span></span>
         <div style="display: flex; gap: 6px;">
@@ -375,24 +431,36 @@
       <div class="status" id="status">Conectado</div>
     </div>
 
-    <div class="footer">JuntaSound v4.0 · Creado por Felix</div>
+    <div class="footer">JuntaSound v4.1 · Creado por Felix</div>
   </div>
+
   <script src="/socket.io/socket.io.js"></script>
-  
-  <script src="https://www.youtube.com/iframe_api"></script>
-    <script>
+  <script>
+    const tagYt = document.createElement('script');
+    tagYt.src = 'https://www.youtube' + '.com/iframe_api';
+    document.head.appendChild(tagYt);
 
     const socket = io();
     const params = new URLSearchParams(window.location.search);
 
+    const WHATSAPP_NUM = '59179022024';
+    const MSG_WA = encodeURIComponent('Hola Felix! Probé JuntaSound y me interesa alquilar o comprar la app.');
+    const URL_WA = 'https://wa' + '.me/' + WHATSAPP_NUM + '?text=' + MSG_WA;
+    document.getElementById('linkContactoInicio').href = URL_WA;
+    document.getElementById('btnWhatsAppVentas').href = URL_WA;
     const mainCard = document.getElementById('mainCard');
     const pantallaInicio = document.getElementById('pantallaInicio');
+    const pantallaDemoExpirada = document.getElementById('pantallaDemoExpirada');
     const pantallaApp = document.getElementById('pantallaApp');
+    const demoBanner = document.getElementById('demoBanner');
+    const timerDemoDisplay = document.getElementById('timerDemoDisplay');
     const nombreInput = document.getElementById('nombreInput');
     const claveAdminInput = document.getElementById('claveAdminInput');
     const codigoInput = document.getElementById('codigoInput');
     const btnCrearSala = document.getElementById('btnCrearSala');
     const btnUnirseSala = document.getElementById('btnUnirseSala');
+    const btnCrearDemo = document.getElementById('btnCrearDemo');
+    const btnVolverInicio = document.getElementById('btnVolverInicio');
     const statusInicio = document.getElementById('statusInicio');
 
     const codigoDisplay = document.getElementById('codigoDisplay');
@@ -439,6 +507,8 @@
 
     let soyDj = false;
     let soyAdmin = false;
+    let esSalaDemo = false;
+    let timerDemoInterval = null;
     let ignorarEventos = false;
     let salaActual = '';
     let claveActual = '';
@@ -463,14 +533,17 @@
     let rafFiesta = null;
     const COLORES_FIESTA = ['#1db954', '#ec4899', '#3b82f6', '#a855f7', '#f59e0b', '#06b6d4'];
 
-    window.onYouTubeIframeAPIReady = function () {
+    function crearReproductorYt() {
+      if (ytPlayer || !window.YT || !window.YT.Player) return;
       ytPlayer = new YT.Player('ytPlayer', {
         height: '100%',
         width: '100%',
         playerVars: {
           playsinline: 1,
           rel: 0,
-          modestbranding: 1
+          modestbranding: 1,
+          enablejsapi: 1,
+          origin: window.location.origin
         },
         events: {
           onReady: () => {
@@ -479,6 +552,9 @@
               iniciarVideoYoutube(ytVideoPendiente);
               ytVideoPendiente = null;
             }
+          },
+          onError: (e) => {
+            status.textContent = 'YouTube bloqueó este video (código ' + e.data + '). Prueba otro enlace.';
           },
           onStateChange: (event) => {
             if (!soyDj || ignorarEventos || modoActual !== 'youtube') return;
@@ -496,15 +572,27 @@
           }
         }
       });
-    };
+    }
+
+    window.onYouTubeIframeAPIReady = crearReproductorYt;
+    if (window.YT && window.YT.Player) crearReproductorYt();
 
     function extraerIdYoutube(url) {
       if (!url) return null;
       const limpio = url.trim();
       if (/^[a-zA-Z0-9_-]{11}$/.test(limpio)) return limpio;
-      const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
-      const match = limpio.match(regex);
-      return match ? match[1] : null;
+      const patrones = [
+        /[?&]v=([a-zA-Z0-9_-]{11})/,
+        /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+        /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
+        /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/,
+        /youtube\.com\/live\/([a-zA-Z0-9_-]{11})/
+      ];
+      for (const p of patrones) {
+        const m = limpio.match(p);
+        if (m) return m[1];
+      }
+      return null;
     }
 
     async function obtenerTituloYoutube(videoId) {
@@ -523,6 +611,7 @@
         player.pause();
         player.style.display = 'none';
         ytWrapper.style.display = 'block';
+        if (!ytPlayer) crearReproductorYt();
       } else {
         if (ytListo && ytPlayer && ytPlayer.pauseVideo) {
           ytPlayer.pauseVideo();
@@ -539,6 +628,7 @@
 
       if (!ytListo || !ytPlayer) {
         ytVideoPendiente = estado;
+        crearReproductorYt();
         return;
       }
 
@@ -550,9 +640,8 @@
       } else {
         ytPlayer.cueVideoById({ videoId: estado.videoId, startSeconds: tiempoObjetivo });
       }
-      setTimeout(() => { ignorarEventos = false; }, 600);
+      setTimeout(() => { ignorarEventos = false; }, 700);
     }
-
     tabYt.addEventListener('click', () => {
       tabYt.className = 'tab-btn activa-yt';
       tabMp3.className = 'tab-btn';
@@ -571,7 +660,7 @@
       if (!soyDj) return;
       const videoId = extraerIdYoutube(ytUrlInput.value);
       if (!videoId) {
-        status.textContent = 'Enlace de YouTube no válido.';
+        status.textContent = 'Enlace de YouTube no válido. Pega el link del video.';
         return;
       }
       btnLanzarYt.disabled = true;
@@ -598,7 +687,6 @@
       }
     }, 1000);
 
-    // Modo Fiesta (Beat-Sync Visual)
     function iniciarAnalizadorAudio() {
       try {
         if (!audioCtx) {
@@ -641,6 +729,7 @@
         mainCard.style.borderColor = 'transparent';
         mainCard.style.boxShadow = '0 8px 24px rgba(0,0,0,0.5)';
       }
+
       rafFiesta = requestAnimationFrame(bucleFiesta);
     }
 
@@ -659,7 +748,6 @@
       }
     });
 
-    // Cámara de Recuerdos Compartida
     btnTomarFoto.addEventListener('click', () => fotoInput.click());
 
     fotoInput.addEventListener('change', (e) => {
@@ -711,6 +799,7 @@
       (lista || []).forEach(f => agregarFotoAlMural(f, false));
     });
     window.borrarFoto = (fotoId) => socket.emit('eliminar_foto', fotoId);
+
     btnJbPedir.addEventListener('click', async () => {
       const videoId = extraerIdYoutube(jbUrlInput.value);
       if (!videoId) {
@@ -754,7 +843,6 @@
       socket.emit('cargar_youtube', { videoId, titulo });
       socket.emit('jukebox_eliminar', itemId);
     };
-
     function ejecutarRafagaNtp() {
       muestrasNtp = [];
       for (let i = 0; i < 5; i++) {
@@ -813,7 +901,26 @@
       const clave = claveAdminInput.value.trim();
       claveActual = clave;
       btnCrearSala.disabled = true;
-      socket.emit('crear_sala', { nombre, clave });
+      socket.emit('crear_sala', { nombre, clave, esDemo: false });
+    });
+
+    btnCrearDemo.addEventListener('click', () => {
+      const ultimaDemo = parseInt(localStorage.getItem('js_ultima_demo') || '0', 10);
+      const dosHorasMs = 2 * 60 * 60 * 1000;
+      if (Date.now() - ultimaDemo < dosHorasMs) {
+        pantallaInicio.style.display = 'none';
+        pantallaDemoExpirada.style.display = 'block';
+        return;
+      }
+      desbloquearAudioSilencioso();
+      const nombre = guardarNombre() || 'Usuario Demo';
+      localStorage.setItem('js_ultima_demo', Date.now().toString());
+      btnCrearDemo.disabled = true;
+      socket.emit('crear_sala', { nombre, clave: '', esDemo: true });
+    });
+
+    btnVolverInicio.addEventListener('click', () => {
+      window.location.href = window.location.pathname;
     });
 
     btnUnirseSala.addEventListener('click', () => {
@@ -827,7 +934,7 @@
     });
 
     socket.on('connect', () => {
-      if (salaActual && soyAdmin && claveActual) {
+      if (salaActual && soyAdmin && (claveActual || esSalaDemo)) {
         socket.emit('reclamar_admin', {
           codigo: salaActual,
           nombre: guardarNombre() || 'Anfitrión',
@@ -840,6 +947,7 @@
       statusInicio.textContent = msg;
       btnCrearSala.disabled = false;
       btnUnirseSala.disabled = false;
+      btnCrearDemo.disabled = false;
     });
 
     socket.on('en_sala_espera', ({ codigo }) => {
@@ -857,19 +965,45 @@
     });
 
     socket.on('sala_cerrada', (motivo) => {
-      alert(motivo || 'El anfitrión cerró la sala.');
-      window.location.href = window.location.pathname;
+      clearInterval(timerDemoInterval);
+      if (motivo === 'DEMO_EXPIRADA') {
+        player.pause();
+        if (ytListo && ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo();
+        pantallaApp.style.display = 'none';
+        pantallaDemoExpirada.style.display = 'block';
+      } else {
+        alert(motivo || 'El anfitrión cerró la sala.');
+        window.location.href = window.location.pathname;
+      }
     });
 
-    socket.on('acceso_concedido', ({ codigo, esAdmin, estado, fotos }) => {
+    function iniciarRelojDemo(expiraEn) {
+      if (!expiraEn) return;
+      demoBanner.style.display = 'block';
+      clearInterval(timerDemoInterval);
+      const actualizar = () => {
+        const restante = Math.max(0, expiraEn - Date.now());
+        const segTotal = Math.floor(restante / 1000);
+        const min = String(Math.floor(segTotal / 60)).padStart(2, '0');
+        const seg = String(segTotal % 60).padStart(2, '0');
+        timerDemoDisplay.textContent = `${min}:${seg}`;
+      };
+      actualizar();
+      timerDemoInterval = setInterval(actualizar, 1000);
+    }
+
+    socket.on('acceso_concedido', ({ codigo, esAdmin, esDemo, expiraEn, estado, fotos }) => {
       salaActual = codigo;
       soyAdmin = esAdmin;
+      esSalaDemo = Boolean(esDemo);
       ultimoEstado = estado;
       codigoDisplay.textContent = codigo;
       pantallaInicio.style.display = 'none';
+      pantallaDemoExpirada.style.display = 'none';
       pantallaApp.style.display = 'block';
       btnSalirSala.textContent = esAdmin ? 'Cerrar Sala' : 'Salir';
       if (esAdmin) adminPanel.style.display = 'block';
+      if (esSalaDemo) iniciarRelojDemo(expiraEn);
       activarWakeLock();
       ejecutarRafagaNtp();
       actualizarEstadoDj(estado.djId, estado.djNombre);
