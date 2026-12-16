@@ -474,6 +474,18 @@ io.on('connection', (socket) => {
     if (!sala || sala.estadoActual.djId !== socket.id) return;
     avanzarJukebox(cod);
   });
+  socket.on('expulsar_usuario', (targetId) => {
+    const cod = socket.data.sala;
+    const sala = salas[cod];
+    if (!sala || !socket.data.esAdmin) return;
+    if (sala.usuarios[targetId]) {
+      delete sala.usuarios[targetId];
+      io.to(targetId).emit('expulsado', 'Has sido retirado de la sala por el anfitrión.');
+      const targetSocket = io.sockets.sockets.get(targetId);
+      if (targetSocket) targetSocket.leave(cod);
+      io.to(cod).emit('actualizar_conectados', Object.values(sala.usuarios));
+    }
+  });
 
 
 
