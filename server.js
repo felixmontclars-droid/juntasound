@@ -131,6 +131,9 @@ function emitirJukebox(codigo) {
 function avanzarJukebox(codigo) {
   const sala = salas[codigo];
   if (!sala) return;
+  if (sala.bloqueoSalto && Date.now() - sala.bloqueoSalto < 4000) return;
+  sala.bloqueoSalto = Date.now();
+
   if (sala.timerJukebox) {
     clearTimeout(sala.timerJukebox);
     sala.timerJukebox = null;
