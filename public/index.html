@@ -851,18 +851,36 @@
     window.borrarFoto = (fotoId) => socket.emit('eliminar_foto', fotoId);
 
     btnJbPedir.addEventListener('click', async () => {
-      const videoId = extraerIdYoutube(jbUrlInput.value);
-      if (!videoId) {
-        status.textContent = 'Pega un enlace válido de YouTube para pedir.';
-        return;
-      }
-      btnJbPedir.disabled = true;
-      const titulo = await obtenerTituloYoutube(videoId);
-      jbUrlInput.value = '';
-      btnJbPedir.disabled = false;
-      socket.emit('jukebox_sugerir', { videoId, titulo });
-      status.textContent = 'Canción añadida a la cola colaborativa.';
-    });
+  const url = (jbUrlInput.value || '').trim();
+  const match = url.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+  const videoId = match ? match[1] : null;
+
+  if (!videoId) {
+    status.textContent = 'Pega un enlace válido de YouTube para pedir.';
+    return;
+  }
+
+  btnJbPedir.disabled = true;
+  jbUrlInput.value = '';
+  status.textContent = 'Añadiendo a la cola...';
+
+  let titulo = 'Canción de YouTube';
+  try {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 2500);
+            const urlOembed = 'https://noembed.com' + videoId;
+
+    const res = await fetch(urlOembed, { signal: controller.signal });
+
+    const data = await res.json();
+    if (data && data.title) titulo = data.title;
+  } catch (e) {}
+
+  btnJbPedir.disabled = false;
+  socket.emit('jukebox_sugerir', { videoId, titulo });
+  status.textContent = '¡Añadida al Jukebox! Toca 👍 para votar.';
+});
+
 
     socket.on('actualizar_jukebox', (lista) => {
       if (!lista || lista.length === 0) {
