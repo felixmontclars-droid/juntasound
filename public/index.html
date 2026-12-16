@@ -761,7 +761,9 @@
     setInterval(() => {
       if (soyDj && modoActual === 'youtube' && ytListo && ytPlayer && ytPlayer.getPlayerState) {
         const estadoYt = ytPlayer.getPlayerState();
-                if (estadoYt === YT.PlayerState.ENDED) {
+                        if (estadoYt === YT.PlayerState.ENDED || (estadoYt === YT.PlayerState.UNSTARTED && ultimoTiempoYtDj > 5)) {
+          ultimoTiempoYtDj = 0;
+ 
           socket.emit('jukebox_siguiente');
         } else if (estadoYt === YT.PlayerState.PAUSED) {
           if (ultimoEstado && ultimoEstado.reproduciendo) {
@@ -1249,19 +1251,35 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
       });
     });
 
-    socket.on('actualizar_conectados', (lista) => {
+        socket.on('actualizar_conectados', (lista) => {
       countConectados.textContent = lista.length;
       listaConectados.innerHTML = '';
       lista.forEach((u) => {
         const div = document.createElement('div');
         div.className = 'item-row';
-        const btnExpulsar = (soyAdmin && !u.esAdmin)
-          ? `<button class="btn-mini btn-rechazar" onclick="expulsar('${u.id}')">Sacar</button>`
-          : '';
-        div.innerHTML = `<span>${u.nombre} ${u.esAdmin ? '(Anfitrión)' : ''}</span> ${btnExpulsar}`;
+        const span = document.createElement('span');
+                span.textContent = `${u.nombre} ${u.esAdmin ? '(Anfitrión)' : ''}`;
+
+        div.appendChild(span);
+
+        if (soyAdmin && !u.esAdmin) {
+          const btnExp = document.createElement('button');
+          btnExp.className = 'btn-mini btn-rechazar';
+          btnExp.textContent = 'Sacar';
+          btnExp.addEventListener('click', () => {
+            socket.emit('expulsar_usuario', u.id);
+          });
+          div.appendChild(btnExp);
+        }
         listaConectados.appendChild(div);
       });
     });
+
+    socket.on('expulsado', (msg) => {
+      alert(msg || 'Has sido expulsado de la sala.');
+      window.location.reload();
+    });
+
 
     window.responder = (targetId, aceptar) => socket.emit('responder_acceso', { targetId, aceptar });
     window.expulsar = (targetId) => socket.emit('expulsar_usuario', targetId);
@@ -1435,6 +1453,17 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
             const actualYt = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
             const diff = tiempoObjetivo - actualYt;
             const absDiff = Math.abs(diff);
+          if (ytPlayer.getPlayerState && ytPlayer.getPlayerState() !== YT.PlayerState.PLAYING) {
+            ytPlayer.seekTo(tiempoObjetivo, true);
+            ytPlayer.playVideo();
+            setTimeout(() => {
+              if (ytPlayer.getPlayerState && ytPlayer.getPlayerState() !== YT.PlayerState.PLAYING) {
+                ytPlayer.mute();
+                ytPlayer.playVideo();
+                setTimeout(() => { ytPlayer.unMute(); }, 300);
+              }
+            }, 600);
+          }
 
             if (forzarSalto || absDiff > 0.35) {
               ytPlayer.setPlaybackRate(1.0);
