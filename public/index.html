@@ -883,7 +883,11 @@
           ctx.drawImage(img, 0, 0, w, h);
           const comprimida = canvas.toDataURL('image/jpeg', 0.60);
 
+                  setTimeout(() => {
+          if (miSala) socket.emit('unirse_sala', { codigo: miSala, nombre: miNombre, esAdmin: soyAdmin });
           socket.emit('subir_foto', comprimida);
+        }, 700);
+
           status.textContent = '¡Foto compartida en el mural!';
         };
         img.src = ev.target.result;
