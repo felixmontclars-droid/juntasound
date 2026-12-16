@@ -627,6 +627,28 @@ io.on('connection', (socket) => {
       emitirListaConectados(cod);
     }
   });
+  socket.on('pedir_cancion_msg', (texto) => {
+    const cod = socket.data.sala;
+    const sala = salas[cod];
+    if (!sala || !texto) return;
+    if (!sala.pedidosMsg) sala.pedidosMsg = [];
+    const pedido = {
+      id: Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      autor: socket.data.nombre || 'Invitado',
+      texto: String(texto).trim().slice(0, 100)
+    };
+    sala.pedidosMsg.push(pedido);
+    io.to(cod).emit('actualizar_pedidos_msg', sala.pedidosMsg);
+  });
+
+  socket.on('borrar_pedido_msg', (pedidoId) => {
+    const cod = socket.data.sala;
+    const sala = salas[cod];
+    if (!sala || (!socket.data.esAdmin && sala.adminId !== socket.id)) return;
+    if (!sala.pedidosMsg) return;
+    sala.pedidosMsg = sala.pedidosMsg.filter((p) => p.id !== pedidoId);
+    io.to(cod).emit('actualizar_pedidos_msg', sala.pedidosMsg);
+  });
 
   socket.on('disconnect', () => {
     const cod = socket.data.sala;
