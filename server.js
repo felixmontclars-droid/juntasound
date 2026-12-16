@@ -456,7 +456,31 @@ io.on('connection', (socket) => {
     emitirJukebox(cod);
   });
 
+  socket.on('jukebox_siguiente', () => {
+    const cod = socket.data.sala;
+    const sala = salas[cod];
+    if (!sala || sala.estadoActual.djId !== socket.id) return;
+    if (!sala.jukebox || sala.jukebox.length === 0) return;
+
+    sala.jukebox.sort((a, b) => b.votos.length - a.votos.length);
+    const siguiente = sala.jukebox.shift();
+
+        sala.archivoActual = null;
+    sala.estadoActual.modo = 'youtube';
+    sala.estadoActual.videoId = siguiente.videoId;
+    sala.estadoActual.reproduciendo = true;
+    sala.estadoActual.tiempo = 0;
+    sala.estadoActual.timestamp = Date.now() + 3500;
+    sala.estadoActual.cancionActual = siguiente.titulo || `YouTube (${siguiente.videoId})`;
+
+
+    emitirJukebox(cod);
+    io.to(cod).emit('cargar_youtube_cliente', sala.estadoActual);
+  });
+
+
   socket.on('jukebox_eliminar', (itemId) => {
+
     const cod = socket.data.sala;
     const sala = salas[cod];
     if (!sala) return;
