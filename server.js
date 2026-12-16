@@ -413,7 +413,8 @@ io.on('connection', (socket) => {
     sala.estadoActual.tiempo = datos.tiempo;
     sala.estadoActual.timestamp = Date.now();
 
-    socket.to(cod).emit('sincronizar', sala.estadoActual);
+    socket.to(cod).emit('sincronizar', sala.estadoActual);    reprogramarTimerJukebox(cod);
+
   });
 
   socket.on('jukebox_sugerir', ({ videoId, titulo }) => {
@@ -456,41 +457,16 @@ io.on('connection', (socket) => {
     emitirJukebox(cod);
   });
 
-    function avanzarJukebox(cod) {
-    const sala = salas[cod];
-    if (!sala) return;
-    if (sala.timerJukebox) {
-      clearTimeout(sala.timerJukebox);
-      sala.timerJukebox = null;
-    }
-    if (!sala.jukebox || sala.jukebox.length === 0) return;
+    
 
-    sala.jukebox.sort((a, b) => b.votos.length - a.votos.length);
-    const siguiente = sala.jukebox.shift();
-
-    sala.archivoActual = null;
-    sala.estadoActual.modo = 'youtube';
-    sala.estadoActual.videoId = siguiente.videoId;
-    sala.estadoActual.reproduciendo = true;
-    sala.estadoActual.tiempo = 0;
-    sala.estadoActual.timestamp = Date.now() + 3500;
-    sala.estadoActual.cancionActual = siguiente.titulo || `YouTube (${siguiente.videoId})`;
-
-    emitirJukebox(cod);
-    io.to(cod).emit('cargar_youtube_cliente', sala.estadoActual);
-  }
-
-  socket.on('reportar_duracion_yt', (duracion) => {
+    socket.on('reportar_duracion_yt', (duracion) => {
     const cod = socket.data.sala;
     const sala = salas[cod];
     if (!sala || sala.estadoActual.djId !== socket.id) return;
-    if (sala.timerJukebox) clearTimeout(sala.timerJukebox);
-
-    const restanteMs = Math.max(1000, (duracion - (sala.estadoActual.tiempo || 0)) * 1000 + 1500);
-    sala.timerJukebox = setTimeout(() => {
-      avanzarJukebox(cod);
-    }, restanteMs);
+    sala.duracionYt = duracion;
+    reprogramarTimerJukebox(cod);
   });
+
 
   socket.on('jukebox_siguiente', () => {
     const cod = socket.data.sala;
@@ -501,16 +477,7 @@ io.on('connection', (socket) => {
 
 
 
-  socket.on('jukebox_eliminar', (itemId) => {
-
-    const cod = socket.data.sala;
-    const sala = salas[cod];
-    if (!sala) return;
-    if (sala.estadoActual.djId !== socket.id && sala.adminId !== socket.id) return;
-
-    sala.jukebox = sala.jukebox.filter(i => i.id !== itemId);
-    emitirJukebox(cod);
-  });
+  
 
   socket.on('subir_foto', (dataUrl) => {
     const cod = socket.data.sala;
