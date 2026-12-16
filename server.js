@@ -640,6 +640,17 @@ io.on('connection', (socket) => {
     sala.pedidosMsg.push(pedido);
     io.to(cod).emit('actualizar_pedidos_msg', sala.pedidosMsg);
   });
+  socket.on('responder_pedido_msg', ({ pedidoId, respuesta }) => {
+    const cod = socket.data.sala;
+    const sala = salas[cod];
+    if (!sala || (!socket.data.esAdmin && sala.adminId !== socket.id)) return;
+    if (!sala.pedidosMsg || !respuesta) return;
+    const item = sala.pedidosMsg.find((p) => p.id === pedidoId);
+    if (item) {
+      item.respuesta = String(respuesta).trim().slice(0, 100);
+      io.to(cod).emit('actualizar_pedidos_msg', sala.pedidosMsg);
+    }
+  });
 
   socket.on('borrar_pedido_msg', (pedidoId) => {
     const cod = socket.data.sala;
