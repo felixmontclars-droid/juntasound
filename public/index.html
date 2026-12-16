@@ -607,29 +607,29 @@
             status.textContent = 'YouTube bloqueó este video (código ' + e.data + '). Prueba otro enlace.';
           },
           onStateChange: (event) => {
-                      if (!soyDj) return;
+                                if (!soyDj) return;
           if (event.data === YT.PlayerState.ENDED) {
             socket.emit('jukebox_siguiente');
             return;
           }
           if (ignorarEventos) return;
 
-            if (event.data === YT.PlayerState.PLAYING) {
-              socket.emit('control', {
-                reproduciendo: true,
-                tiempo: ytPlayer.getCurrentTime()
-              });
-            } else if (event.data === YT.PlayerState.PAUSED) {
-              socket.emit('control', {
-                reproduciendo: false,
-                            tiempo: ytPlayer.getCurrentTime()
-          });
-        } else if (event.data === YT.PlayerState.ENDED) {
+          if (event.data === YT.PlayerState.PLAYING) {
+            const duracion = ytPlayer.getDuration();
+            if (duracion > 0) {
+              socket.emit('reportar_duracion_yt', duracion);
+            }
+            socket.emit('control', {
+              reproduciendo: true,
+              tiempo: ytPlayer.getCurrentTime()
+            });
+          } else if (event.data === YT.PlayerState.PAUSED) {
+            socket.emit('control', {
+              reproduciendo: false,
+              tiempo: ytPlayer.getCurrentTime()
+            });
+          }
 
-          socket.emit('jukebox_siguiente');
-        }
-      }
-    });
   }
 
 
@@ -696,17 +696,23 @@
           const ahoraServidor = Date.now() + (typeof offsetNtp !== 'undefined' ? offsetNtp : 0);
     const esperaMs = (estado.timestamp || 0) - ahoraServidor;
 
-    if (estado.reproduciendo && esperaMs > 150) {
+        if (estado.reproduciendo && esperaMs > 150) {
       status.textContent = `Sincronizando parlantes (${(esperaMs / 1000).toFixed(1)}s)...`;
-      ytPlayer.cueVideoById({ videoId: estado.videoId, startSeconds: estado.tiempo || 0 });
+      ytPlayer.mute();
+      ytPlayer.loadVideoById({ videoId: estado.videoId, startSeconds: estado.tiempo || 0 });
       setTimeout(() => {
         if (!ultimoEstado || ultimoEstado.videoId !== estado.videoId || !ultimoEstado.reproduciendo) return;
         ignorarEventos = true;
+        ytPlayer.seekTo(estado.tiempo || 0, true);
+        ytPlayer.unMute();
         ytPlayer.playVideo();
         status.textContent = 'YouTube: ' + (estado.cancionActual || estado.videoId);
         setTimeout(() => { ignorarEventos = false; }, 1200);
       }, esperaMs);
     } else if (estado.reproduciendo) {
+      ytPlayer.unMute();
+
+   
       const tiempoObjetivo = soyDj ? (estado.tiempo || 0) : calcularTiempoObjetivo();
       ytPlayer.loadVideoById({ videoId: estado.videoId, startSeconds: tiempoObjetivo });
     } else {
