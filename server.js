@@ -456,16 +456,19 @@ io.on('connection', (socket) => {
     emitirJukebox(cod);
   });
 
-  socket.on('jukebox_siguiente', () => {
-    const cod = socket.data.sala;
+    function avanzarJukebox(cod) {
     const sala = salas[cod];
-    if (!sala || sala.estadoActual.djId !== socket.id) return;
+    if (!sala) return;
+    if (sala.timerJukebox) {
+      clearTimeout(sala.timerJukebox);
+      sala.timerJukebox = null;
+    }
     if (!sala.jukebox || sala.jukebox.length === 0) return;
 
     sala.jukebox.sort((a, b) => b.votos.length - a.votos.length);
     const siguiente = sala.jukebox.shift();
 
-        sala.archivoActual = null;
+    sala.archivoActual = null;
     sala.estadoActual.modo = 'youtube';
     sala.estadoActual.videoId = siguiente.videoId;
     sala.estadoActual.reproduciendo = true;
@@ -473,10 +476,29 @@ io.on('connection', (socket) => {
     sala.estadoActual.timestamp = Date.now() + 3500;
     sala.estadoActual.cancionActual = siguiente.titulo || `YouTube (${siguiente.videoId})`;
 
-
     emitirJukebox(cod);
     io.to(cod).emit('cargar_youtube_cliente', sala.estadoActual);
+  }
+
+  socket.on('reportar_duracion_yt', (duracion) => {
+    const cod = socket.data.sala;
+    const sala = salas[cod];
+    if (!sala || sala.estadoActual.djId !== socket.id) return;
+    if (sala.timerJukebox) clearTimeout(sala.timerJukebox);
+
+    const restanteMs = Math.max(1000, (duracion - (sala.estadoActual.tiempo || 0)) * 1000 + 1500);
+    sala.timerJukebox = setTimeout(() => {
+      avanzarJukebox(cod);
+    }, restanteMs);
   });
+
+  socket.on('jukebox_siguiente', () => {
+    const cod = socket.data.sala;
+    const sala = salas[cod];
+    if (!sala || sala.estadoActual.djId !== socket.id) return;
+    avanzarJukebox(cod);
+  });
+
 
 
   socket.on('jukebox_eliminar', (itemId) => {
