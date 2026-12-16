@@ -899,6 +899,40 @@
       (lista || []).forEach(f => agregarFotoAlMural(f, false));
     });
     window.borrarFoto = (fotoId) => socket.emit('eliminar_foto', fotoId);
+    const pedidoMsgInput = document.getElementById('pedidoMsgInput');
+    const btnEnviarPedidoMsg = document.getElementById('btnEnviarPedidoMsg');
+    const listaPedidosMsg = document.getElementById('listaPedidosMsg');
+
+    function enviarPedidoMsg() {
+      const txt = (pedidoMsgInput.value || '').trim();
+      if (!txt) return;
+      socket.emit('pedir_cancion_msg', txt);
+      pedidoMsgInput.value = '';
+    }
+    btnEnviarPedidoMsg.addEventListener('click', enviarPedidoMsg);
+    pedidoMsgInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') enviarPedidoMsg();
+    });
+
+    socket.on('actualizar_pedidos_msg', (lista) => {
+      listaPedidosMsg.innerHTML = '';
+      (lista || []).forEach((p) => {
+        const fila = document.createElement('div');
+        fila.style.cssText = 'display:flex; justify-content:space-between; align-items:center; background:#1e293b; padding:6px 10px; border-radius:6px; font-size:0.82rem; gap:8px;';
+        const info = document.createElement('span');
+        info.innerHTML = `<strong style="color:#38bdf8;">${p.autor}:</strong> ${p.texto}`;
+        fila.appendChild(info);
+        if (soyAdmin || soyDj) {
+          const btnOk = document.createElement('button');
+          btnOk.textContent = '✓';
+          btnOk.className = 'btn-mini';
+          btnOk.style.cssText = 'background:#22c55e; color:#000; font-weight:bold; padding:2px 8px;';
+          btnOk.onclick = () => socket.emit('borrar_pedido_msg', p.id);
+          fila.appendChild(btnOk);
+        }
+        listaPedidosMsg.appendChild(fila);
+      });
+    });
 
     btnJbPedir.addEventListener('click', async () => {
   const url = (jbUrlInput.value || '').trim();
