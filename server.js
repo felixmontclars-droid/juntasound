@@ -128,6 +128,56 @@ function emitirJukebox(codigo) {
     }));
   io.to(codigo).emit('actualizar_jukebox', listaOrdenada);
 }
+function avanzarJukebox(codigo) {
+  const sala = salas[codigo];
+  if (!sala) return;
+  if (sala.timerJukebox) {
+    clearTimeout(sala.timerJukebox);
+    sala.timerJukebox = null;
+  }
+  if (!sala.jukebox || sala.jukebox.length === 0) return;
+
+  const ordenadas = [...sala.jukebox].sort(
+    (a, b) => b.votos.length - a.votos.length || a.creado - b.creado
+  );
+  const siguiente = ordenadas[0];
+  sala.jukebox = sala.jukebox.filter((i) => i.id !== siguiente.id);
+  emitirJukebox(codigo);
+
+  sala.estadoActual = {
+    modo: 'youtube',
+    videoId: siguiente.videoId,
+    titulo: siguiente.titulo || 'Canción del Jukebox',
+    archivo: null,
+    reproduciendo: true,
+    tiempo: 0,
+    timestamp: Date.now(),
+    djId: sala.adminId
+  };
+  sala.duracionYt = 0;
+  io.to(codigo).emit('cargar_youtube_cliente', sala.estadoActual);
+}
+
+function reprogramarTimerJukebox(codigo) {
+  const sala = salas[codigo];
+  if (!sala) return;
+  if (sala.timerJukebox) {
+    clearTimeout(sala.timerJukebox);
+    sala.timerJukebox = null;
+  }
+  if (
+    sala.estadoActual.modo !== 'youtube' ||
+    !sala.estadoActual.reproduciendo ||
+    !sala.duracionYt ||
+    sala.duracionYt <= 0
+  ) {
+    return;
+  }
+  const restanteSeg = Math.max(0.5, sala.duracionYt - (sala.estadoActual.tiempo || 0) + 0.5);
+  sala.timerJukebox = setTimeout(() => {
+    avanzarJukebox(codigo);
+  }, restanteSeg * 1000);
+}
 
 function cerrarSalaDefinitiva(codigo, motivo = 'El anfitrión cerró la sala.') {
   const sala = salas[codigo];
@@ -337,7 +387,9 @@ io.on('connection', (socket) => {
   socket.on('expulsar_usuario', (targetId) => {
     const cod = socket.data.sala;
     const sala = salas[cod];
-    if (!sala || sala.adminId !== socket.id || targetId === socket.id) return;
+        if (!sala || (!socket.data.esAdmin && sala.adminId !== socket.id) || targetId === socket.id) return;
+    sala.adminId = socket.id;
+
 
     sala.autorizados.delete(targetId);
     if (sala.estadoActual.djId === targetId) {
