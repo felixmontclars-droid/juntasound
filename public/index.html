@@ -893,7 +893,7 @@
       const card = document.createElement('div');
       card.className = 'foto-card';
       card.id = 'foto_' + foto.id;
-      const btnBorrar = soyAdmin
+          const btnBorrar = (soyAdmin || soyDj || foto.autor === miNombre)
         ? `<button class="btn-mini btn-rechazar" style="padding: 2px 6px; font-size: 0.65rem;" onclick="borrarFoto('${foto.id}')">X</button>`
         : '';
       card.innerHTML = `<img src="${foto.imagen}" alt="Recuerdo"> <div class="foto-meta"> <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${foto.autor} · ${foto.hora}</span> <div style="display:flex; gap:3px;"> <a href="${foto.imagen}" download="JuntaSound_${foto.id}.jpg" style="background:#1db954; color:#000; padding:2px 6px; border-radius:6px; text-decoration:none; font-weight:bold; font-size:0.65rem;">&#11015;</a> ${btnBorrar} </div> </div>`;
@@ -922,25 +922,42 @@
       if (e.key === 'Enter') enviarPedidoMsg();
     });
 
-    socket.on('actualizar_pedidos_msg', (lista) => {
+        socket.on('actualizar_pedidos_msg', (lista) => {
       listaPedidosMsg.innerHTML = '';
       (lista || []).forEach((p) => {
         const fila = document.createElement('div');
         fila.style.cssText = 'display:flex; justify-content:space-between; align-items:center; background:#1e293b; padding:6px 10px; border-radius:6px; font-size:0.82rem; gap:8px;';
-        const info = document.createElement('span');
-        info.innerHTML = `<strong style="color:#38bdf8;">${p.autor}:</strong> ${p.texto}`;
+        const info = document.createElement('div');
+        info.style.flex = '1';
+        info.innerHTML = `<strong style="color:#38bdf8;">${p.autor}:</strong> ${p.texto}` +
+          (p.respuesta ? `<div style="color:#fbbf24; font-size:0.78rem; margin-top:3px;">&#127911; DJ: ${p.respuesta}</div>` : '');
         fila.appendChild(info);
         if (soyAdmin || soyDj) {
+          const acc = document.createElement('div');
+          acc.style.cssText = 'display:flex; gap:4px;';
+          const btnResp = document.createElement('button');
+          btnResp.textContent = '💬';
+          btnResp.className = 'btn-mini';
+          btnResp.style.cssText = 'background:#38bdf8; color:#000; font-weight:bold; padding:2px 7px;';
+          btnResp.onclick = () => {
+            const resp = prompt(`Responder a ${p.autor}:`, p.respuesta || '');
+            if (resp !== null && resp.trim()) {
+              socket.emit('responder_pedido_msg', { pedidoId: p.id, respuesta: resp.trim() });
+            }
+          };
           const btnOk = document.createElement('button');
           btnOk.textContent = '✓';
           btnOk.className = 'btn-mini';
           btnOk.style.cssText = 'background:#22c55e; color:#000; font-weight:bold; padding:2px 8px;';
           btnOk.onclick = () => socket.emit('borrar_pedido_msg', p.id);
-          fila.appendChild(btnOk);
+          acc.appendChild(btnResp);
+          acc.appendChild(btnOk);
+          fila.appendChild(acc);
         }
         listaPedidosMsg.appendChild(fila);
       });
     });
+
 
     btnJbPedir.addEventListener('click', async () => {
   const url = (jbUrlInput.value || '').trim();
