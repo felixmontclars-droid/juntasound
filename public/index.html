@@ -862,7 +862,7 @@
     fotoInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      fotoInput.value = '';
+      
       status.textContent = 'Procesando foto del recuerdo...';
 
       const reader = new FileReader();
