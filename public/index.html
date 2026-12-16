@@ -1493,6 +1493,11 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
         ignorarEventos = false;
         return;
       }
+      if (player.readyState < 1) {
+        player.onloadedmetadata = () => {
+          if (!soyDj && ultimoEstado) aplicarSincronizacion(true);
+        };
+      }
 
       if (ultimoEstado.reproduciendo) {
         const diff = tiempoObjetivo - player.currentTime;
