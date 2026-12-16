@@ -761,13 +761,27 @@
     setInterval(() => {
       if (soyDj && modoActual === 'youtube' && ytListo && ytPlayer && ytPlayer.getPlayerState) {
         const estadoYt = ytPlayer.getPlayerState();
-        if (estadoYt === YT.PlayerState.PLAYING) {
+                if (estadoYt === YT.PlayerState.ENDED) {
+          socket.emit('jukebox_siguiente');
+        } else if (estadoYt === YT.PlayerState.PAUSED) {
+          if (ultimoEstado && ultimoEstado.reproduciendo) {
+            const actual = ytPlayer.getCurrentTime();
+            ultimoEstado.reproduciendo = false;
+            socket.emit('control', { reproduciendo: false, tiempo: actual });
+          }
+        } else if (estadoYt === YT.PlayerState.PLAYING) {
           const actual = ytPlayer.getCurrentTime();
-          if (Math.abs(actual - ultimoTiempoYtDj) > 2.2) {
+          const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
+          if (dur > 0 && (dur - actual) <= 1.2) {
+            socket.emit('jukebox_siguiente');
+          } else if (!ultimoEstado || !ultimoEstado.reproduciendo || Math.abs(actual - ultimoTiempoYtDj) > 2.2) {
+            if (ultimoEstado) ultimoEstado.reproduciendo = true;
             socket.emit('control', { reproduciendo: true, tiempo: actual });
           }
           ultimoTiempoYtDj = actual;
         }
+      }
+
       }
     }, 1000);
     function iniciarAnalizadorAudio() {
@@ -915,7 +929,7 @@
 });
 
 
-    socket.on('actualizar_jukebox', (lista) => {
+        socket.on('actualizar_jukebox', (lista) => {
       if (!lista || lista.length === 0) {
         jukeboxLista.innerHTML = '<div style="color: #888; font-size: 0.8rem;">Nadie ha pedido canciones aún.</div>';
         return;
@@ -925,17 +939,44 @@
         const yaVote = item.votantes.includes(socket.id);
         const div = document.createElement('div');
         div.className = 'item-row';
-        const btnPlayDj = soyDj
-          ? `<button class="btn-mini" onclick="lanzarDesdeJukebox('${item.id}', '${item.videoId}', '${item.titulo.replace(/'/g, "\\'")}')">&#9654;</button>`
-          : '';
-        const btnDel = (soyDj || soyAdmin)
-          ? `<button class="btn-mini btn-rechazar" onclick="eliminarJukebox('${item.id}')">X</button>`
-          : '';
 
-        div.innerHTML = `<div class="jukebox-info"> <div class="jukebox-titulo">${item.titulo}</div> <div class="jukebox-autor">Pedida por ${item.sugeridoPor}</div> </div> <div style="display: flex; gap: 4px; align-items: center;"> <button class="btn-mini btn-voto ${yaVote ? 'votado' : ''}" onclick="votarJukebox('${item.id}')">&#128077; ${item.votosCount}</button> ${btnPlayDj} ${btnDel} </div>`;
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'jukebox-info';
+        infoDiv.innerHTML = `<div class="jukebox-titulo"></div><div class="jukebox-autor"></div>`;
+        infoDiv.querySelector('.jukebox-titulo').textContent = item.titulo;
+        infoDiv.querySelector('.jukebox-autor').textContent = `Pedida por ${item.sugeridoPor}`;
+
+        const accionesDiv = document.createElement('div');
+        accionesDiv.style.cssText = 'display: flex; gap: 4px; align-items: center;';
+
+        const btnVoto = document.createElement('button');
+        btnVoto.className = `btn-mini btn-voto ${yaVote ? 'votado' : ''}`;
+        btnVoto.innerHTML = `&#128077; ${item.votosCount}`;
+        btnVoto.addEventListener('click', () => window.votarJukebox(item.id));
+        accionesDiv.appendChild(btnVoto);
+
+        if (soyDj) {
+          const btnPlay = document.createElement('button');
+          btnPlay.className = 'btn-mini';
+          btnPlay.innerHTML = '&#9654;';
+          btnPlay.addEventListener('click', () => window.lanzarDesdeJukebox(item.id, item.videoId, item.titulo));
+          accionesDiv.appendChild(btnPlay);
+        }
+
+        if (soyDj || soyAdmin) {
+          const btnDel = document.createElement('button');
+          btnDel.className = 'btn-mini btn-rechazar';
+          btnDel.textContent = 'X';
+          btnDel.addEventListener('click', () => window.eliminarJukebox(item.id));
+          accionesDiv.appendChild(btnDel);
+        }
+
+        div.appendChild(infoDiv);
+        div.appendChild(accionesDiv);
         jukeboxLista.appendChild(div);
       });
     });
+
 
     window.votarJukebox = (itemId) => socket.emit('jukebox_votar', itemId);
     window.eliminarJukebox = (itemId) => socket.emit('jukebox_eliminar', itemId);
@@ -1366,10 +1407,15 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
       });
     });
 
-    socket.on('sincronizar', (datos) => {
+        socket.on('sincronizar', (datos) => {
       ultimoEstado = datos;
+      if (!datos.reproduciendo && window.timerInicioYt) {
+        clearTimeout(window.timerInicioYt);
+        window.timerInicioYt = null;
+      }
       aplicarSincronizacion(true);
     });
+
 
     function calcularTiempoObjetivo() {
       const horaServidorEstimada = Date.now() + desfaseRelojServidor;
