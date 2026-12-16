@@ -616,13 +616,17 @@
             } else if (event.data === YT.PlayerState.PAUSED) {
               socket.emit('control', {
                 reproduciendo: false,
-                tiempo: ytPlayer.getCurrentTime()
-              });
-            }
-          }
+                            tiempo: ytPlayer.getCurrentTime()
+          });
+        } else if (event.data === YT.PlayerState.ENDED) {
+
+          socket.emit('jukebox_siguiente');
         }
-      });
-    }
+      }
+    });
+  }
+
+
 
     window.onYouTubeIframeAPIReady = crearReproductorYt;
     if (window.YT && window.YT.Player) crearReproductorYt();
@@ -683,13 +687,27 @@
       }
 
       ignorarEventos = true;
-      const tiempoObjetivo = soyDj ? (estado.tiempo || 0) : calcularTiempoObjetivo();
+          const ahoraServidor = Date.now() + (typeof offsetNtp !== 'undefined' ? offsetNtp : 0);
+    const esperaMs = (estado.timestamp || 0) - ahoraServidor;
 
-      if (estado.reproduciendo) {
-        ytPlayer.loadVideoById({ videoId: estado.videoId, startSeconds: tiempoObjetivo });
-      } else {
-        ytPlayer.cueVideoById({ videoId: estado.videoId, startSeconds: tiempoObjetivo });
-      }
+    if (estado.reproduciendo && esperaMs > 150) {
+      status.textContent = `Sincronizando parlantes (${(esperaMs / 1000).toFixed(1)}s)...`;
+      ytPlayer.cueVideoById({ videoId: estado.videoId, startSeconds: estado.tiempo || 0 });
+      setTimeout(() => {
+        if (!ultimoEstado || ultimoEstado.videoId !== estado.videoId || !ultimoEstado.reproduciendo) return;
+        ignorarEventos = true;
+        ytPlayer.playVideo();
+        status.textContent = 'YouTube: ' + (estado.cancionActual || estado.videoId);
+        setTimeout(() => { ignorarEventos = false; }, 1200);
+      }, esperaMs);
+    } else if (estado.reproduciendo) {
+      const tiempoObjetivo = soyDj ? (estado.tiempo || 0) : calcularTiempoObjetivo();
+      ytPlayer.loadVideoById({ videoId: estado.videoId, startSeconds: tiempoObjetivo });
+    } else {
+      const tiempoObjetivo = soyDj ? (estado.tiempo || 0) : calcularTiempoObjetivo();
+      ytPlayer.cueVideoById({ videoId: estado.videoId, startSeconds: tiempoObjetivo });
+    }
+
       setTimeout(() => { ignorarEventos = false; }, 700);
     }
 
