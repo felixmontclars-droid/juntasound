@@ -607,7 +607,13 @@
             status.textContent = 'YouTube bloqueó este video (código ' + e.data + '). Prueba otro enlace.';
           },
           onStateChange: (event) => {
-            if (!soyDj || ignorarEventos || modoActual !== 'youtube') return;
+                      if (!soyDj) return;
+          if (event.data === YT.PlayerState.ENDED) {
+            socket.emit('jukebox_siguiente');
+            return;
+          }
+          if (ignorarEventos) return;
+
             if (event.data === YT.PlayerState.PLAYING) {
               socket.emit('control', {
                 reproduciendo: true,
