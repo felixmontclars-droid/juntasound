@@ -404,18 +404,19 @@ io.on('connection', (socket) => {
     io.to(cod).emit('cargar_youtube_cliente', sala.estadoActual);
   });
 
-  socket.on('control', (datos) => {
+    socket.on('control', (datos) => {
     const cod = socket.data.sala;
     const sala = salas[cod];
-    if (!sala || sala.estadoActual.djId !== socket.id) return;
-
+    if (!sala || (sala.estadoActual.djId !== socket.id && !socket.data.esAdmin)) return;
+    sala.estadoActual.djId = socket.id;
     sala.estadoActual.reproduciendo = datos.reproduciendo;
     sala.estadoActual.tiempo = datos.tiempo;
     sala.estadoActual.timestamp = Date.now();
 
-    socket.to(cod).emit('sincronizar', sala.estadoActual);    reprogramarTimerJukebox(cod);
-
+    socket.to(cod).emit('sincronizar', sala.estadoActual);
+    reprogramarTimerJukebox(cod);
   });
+
 
   socket.on('jukebox_sugerir', ({ videoId, titulo }) => {
     const cod = socket.data.sala;
@@ -459,31 +460,60 @@ io.on('connection', (socket) => {
 
     
 
-    socket.on('reportar_duracion_yt', (duracion) => {
+      socket.on('reportar_duracion_yt', (duracion) => {
     const cod = socket.data.sala;
     const sala = salas[cod];
-    if (!sala || sala.estadoActual.djId !== socket.id) return;
+    if (!sala || (sala.estadoActual.djId !== socket.id && !socket.data.esAdmin)) return;
+    sala.estadoActual.djId = socket.id;
     sala.duracionYt = duracion;
     reprogramarTimerJukebox(cod);
   });
 
+  socket.on('jukebox_lanzar', ({ itemId, videoId, titulo }) => {
+    const cod = socket.data.sala;
+    const sala = salas[cod];
+    if (!sala || (sala.estadoActual.djId !== socket.id && !socket.data.esAdmin)) return;
+    sala.estadoActual.djId = socket.id;
+    sala.jukebox = sala.jukebox.filter(i => i.id !== itemId);
+    emitirJukebox(cod);
+
+    sala.estadoActual = {
+      modo: 'youtube',
+      videoId,
+      titulo: titulo || 'Canción del Jukebox',
+      archivo: null,
+      reproduciendo: true,
+      tiempo: 0,
+      timestamp: Date.now(),
+      djId: socket.id
+    };
+    sala.duracionYt = 0;
+    io.to(cod).emit('cargar_youtube_cliente', sala.estadoActual);
+  });
 
   socket.on('jukebox_siguiente', () => {
     const cod = socket.data.sala;
     const sala = salas[cod];
-    if (!sala || sala.estadoActual.djId !== socket.id) return;
+    if (!sala || (sala.estadoActual.djId !== socket.id && !socket.data.esAdmin)) return;
+    sala.estadoActual.djId = socket.id;
     avanzarJukebox(cod);
   });
+
   socket.on('expulsar_usuario', (targetId) => {
     const cod = socket.data.sala;
     const sala = salas[cod];
     if (!sala || !socket.data.esAdmin) return;
-    if (sala.usuarios[targetId]) {
-      delete sala.usuarios[targetId];
+    if (sala.autorizados && sala.autorizados.has(targetId)) {
+      sala.autorizados.delete(targetId);
       io.to(targetId).emit('expulsado', 'Has sido retirado de la sala por el anfitrión.');
       const targetSocket = io.sockets.sockets.get(targetId);
       if (targetSocket) targetSocket.leave(cod);
-      io.to(cod).emit('actualizar_conectados', Object.values(sala.usuarios));
+      const lista = [];
+      sala.autorizados.forEach((id) => {
+        const s = io.sockets.sockets.get(id);
+        if (s) lista.push({ id, nombre: s.data.nombre, esAdmin: id === sala.adminId });
+      });
+      io.to(cod).emit('actualizar_conectados', lista);
     }
   });
 
