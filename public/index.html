@@ -623,14 +623,16 @@
               reproduciendo: true,
               tiempo: ytPlayer.getCurrentTime()
             });
-          } else if (event.data === YT.PlayerState.PAUSED) {
-            socket.emit('control', {
-              reproduciendo: false,
-              tiempo: ytPlayer.getCurrentTime()
-            });
-          }
-
+                  } else if (event.data === YT.PlayerState.PAUSED) {
+          socket.emit('control', {
+            reproduciendo: false,
+            tiempo: ytPlayer.getCurrentTime()
+          });
+        }
+      }
+    });
   }
+
 
 
 
