@@ -370,6 +370,11 @@
           <div style="font-size: 0.72rem; color: #aaa;">Código generado (tócalo para copiar):</div>
           <div id="codigoAlquilerTexto" style="font-size: 1.05rem; font-weight: bold; color: #1db954; letter-spacing: 1px; margin: 4px 0; cursor: pointer;"></div>
           <div id="expiraAlquilerTexto" style="font-size: 0.7rem; color: #888;"></div>
+<div style="display: flex; gap: 8px; margin-top: 8px;">
+  <button type="button" id="btnCopiarAlquiler" class="btn-mini secondary" style="flex: 1; margin: 0; padding: 8px;">📋 Copiar</button>
+  <button type="button" id="btnWhatsappAlquiler" class="btn-mini" style="flex: 1; margin: 0; padding: 8px; background: #25D366; color: #000;">💬 Enviar WhatsApp</button>
+</div>
+
         </div>
       </div>
 
@@ -894,23 +899,41 @@
       socket.emit('generar_codigo_alquiler', { horas });
     });
 
-    socket.on('codigo_alquiler_generado', ({ codigo, horas, expiraEn }) => {
-      resultadoAlquiler.style.display = 'block';
-      codigoAlquilerTexto.textContent = codigo;
-      const fecha = new Date(expiraEn).toLocaleString();
-      expiraAlquilerTexto.textContent = `Válido por ${horas}h · Vence: ${fecha}`;
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(codigo).catch(() => {});
-      }
-    });
+    let ultimoCodigoAlquiler = '';
+let ultimoMensajeWhatsapp = '';
 
-    codigoAlquilerTexto.addEventListener('click', () => {
-      const cod = codigoAlquilerTexto.textContent;
-      if (cod && navigator.clipboard) {
-        navigator.clipboard.writeText(cod);
-        expiraAlquilerTexto.textContent = '¡Código copiado al portapapeles!';
-      }
-    });
+socket.on('codigo_alquiler_generado', ({ codigo, horas, expiraEn }) => {
+  resultadoAlquiler.style.display = 'block';
+  codigoAlquilerTexto.textContent = codigo;
+  const fecha = new Date(expiraEn).toLocaleString();
+  expiraAlquilerTexto.textContent = `Válido por ${horas}h · Vence: ${fecha}`;
+
+  ultimoCodigoAlquiler = codigo;
+  ultimoMensajeWhatsapp = `¡Gracias por alquilar *JuntaSound*! 🎶🔊\n\n` +
+    `🔑 *Tu clave de anfitrión:* ${codigo}\n` +
+    `⏳ *Duración:* ${horas}h (Vence: ${fecha})\n\n` +
+    `👉 *Entra aquí para abrir tu sala:* ${window.location.origin}\n\n` +
+    `_(Escribe tu nombre, pega la clave y pulsa "+ Crear Nueva Fiesta / Sala")_`;
+
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(codigo).catch(() => {});
+  }
+});
+
+document.getElementById('btnCopiarAlquiler')?.addEventListener('click', () => {
+  if (!ultimoCodigoAlquiler) return;
+  navigator.clipboard.writeText(ultimoCodigoAlquiler);
+  const btn = document.getElementById('btnCopiarAlquiler');
+  btn.textContent = '¡Copiado! ✓';
+  setTimeout(() => btn.textContent = '📋 Copiar', 2000);
+});
+
+document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => {
+  if (!ultimoMensajeWhatsapp) return;
+  const urlWa = ['https:/', 'wa.me', '?text=' + encodeURIComponent(ultimoMensajeWhatsapp)].join('/');
+  window.open(urlWa, '_blank');
+});
+
 
     function ejecutarRafagaNtp() {
       muestrasNtp = [];
