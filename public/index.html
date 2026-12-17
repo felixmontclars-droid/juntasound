@@ -1,4 +1,4 @@
-  <!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -233,18 +233,33 @@
       background: #333;
       color: #fff;
     }
-    .cola-lista { max-height: 150px; overflow-y: auto; margin-top: 8px; }
+    .cola-lista { max-height: 190px; overflow-y: auto; margin-top: 8px; }
     .cola-item {
-      padding: 6px 8px;
+      padding: 8px 10px;
       background: #1a1a1a;
       border-radius: 6px;
-      margin-top: 4px;
-      font-size: 0.8rem;
+      margin-top: 5px;
+      font-size: 0.82rem;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
-    .cola-item.activa { border-left: 3px solid #1db954; color: #1db954; font-weight: bold; }
+    .cola-item:hover {
+      background: #2c2c2c;
+      border-color: #444;
+    }
+    .cola-item.activa {
+      border-left: 3px solid #1db954;
+      background: rgba(29, 185, 84, 0.12);
+      color: #1db954;
+      font-weight: bold;
+    }
     .jukebox-info { flex: 1; min-width: 0; }
     .jukebox-titulo {
       font-weight: bold;
@@ -306,21 +321,21 @@
       <button id="btnUnirseSala" class="secondary">Pedir Acceso a la Sala</button>
 
       <div class="divider"><span>¿Quieres probarla antes de comprar o alquilar?</span></div>
-      <button id="btnCrearDemo" class="warning">&#9889; Probar Demo Gratis (7 min)</button>
+      <button id="btnCrearDemo" class="warning">⚡ Probar Demo Gratis (7 min)</button>
       <a id="linkContactoInicio" href="#" target="_blank" style="display: block; margin-top: 10px; color: #1db954; font-size: 0.82rem; text-decoration: none;">
-        &#128172; Alquilar o comprar JuntaSound (WhatsApp)
+        💬 Alquilar o comprar JuntaSound (WhatsApp)
       </a>
 
       <div class="status" id="statusInicio"></div>
     </div>
 
     <div id="pantallaDemoExpirada" class="modal-ventas">
-      <h3 style="margin: 0 0 8px 0; color: #1db954;">&#9200; ¡Tu Demo de 7 min terminó!</h3>
+      <h3 style="margin: 0 0 8px 0; color: #1db954;">⏰ ¡Tu Demo de 7 min terminó!</h3>
       <p style="font-size: 0.86rem; color: #ccc; margin: 0 0 10px 0;">
         ¿Te gustó cómo sincroniza los parlantes? Adquiere tu acceso ilimitado o alquílalo desde 12 horas hasta 30 días.
       </p>
       <a id="btnWhatsAppVentas" href="#" target="_blank" class="btn-wa">
-        &#128172; Escribir al WhatsApp (+591 79022024)
+        💬 Escribir al WhatsApp (+591 79022024)
       </a>
       <button type="button" id="btnVolverInicio" class="secondary" style="margin-top: 10px;">Volver al inicio</button>
     </div>
@@ -334,7 +349,7 @@
       </div>
 
       <div id="rentBanner" class="rent-banner">
-        &#128273; Pase de alquiler activo hasta: <strong id="rentExpiraDisplay">--</strong>
+        🔑 Pase de alquiler activo hasta: <strong id="rentExpiraDisplay">--</strong>
       </div>
 
       <div class="room-header">
@@ -351,7 +366,7 @@
       </div>
 
       <div class="panel-box maestra-panel" id="maestraPanel">
-        <strong style="color: #f59e0b;">&#128273; Panel de Alquileres (Solo Félix)</strong>
+        <strong style="color: #f59e0b;">🔑 Panel de Alquileres (Solo Félix)</strong>
         <div style="font-size: 0.74rem; color: #bbb; margin: 4px 0 8px 0;">
           Genera un código único que vence solo al cumplirse el tiempo (no necesitas entrar a Render).
         </div>
@@ -370,11 +385,10 @@
           <div style="font-size: 0.72rem; color: #aaa;">Código generado (tócalo para copiar):</div>
           <div id="codigoAlquilerTexto" style="font-size: 1.05rem; font-weight: bold; color: #1db954; letter-spacing: 1px; margin: 4px 0; cursor: pointer;"></div>
           <div id="expiraAlquilerTexto" style="font-size: 0.7rem; color: #888;"></div>
-<div style="display: flex; gap: 8px; margin-top: 8px;">
-  <button type="button" id="btnCopiarAlquiler" class="btn-mini secondary" style="flex: 1; margin: 0; padding: 8px;">📋 Copiar</button>
-  <button type="button" id="btnWhatsappAlquiler" class="btn-mini" style="flex: 1; margin: 0; padding: 8px; background: #25D366; color: #000;">💬 Enviar WhatsApp</button>
-</div>
-
+          <div style="display: flex; gap: 8px; margin-top: 8px;">
+            <button type="button" id="btnCopiarAlquiler" class="btn-mini secondary" style="flex: 1; margin: 0; padding: 8px;">📋 Copiar</button>
+            <button type="button" id="btnWhatsappAlquiler" class="btn-mini" style="flex: 1; margin: 0; padding: 8px; background: #25D366; color: #000;">💬 Enviar WhatsApp</button>
+          </div>
         </div>
       </div>
 
@@ -402,9 +416,16 @@
           <label style="display: block; margin-bottom: 6px;">Elige una o varias canciones:</label>
           <input type="file" id="fileInput" accept="audio/*" multiple style="width: 100%; color: #ccc;">
           <div id="colaContainer" style="display: none; margin-top: 10px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
               <strong style="color: #1db954;">Lista (<span id="colaCount">0</span>):</strong>
-              <button id="btnSiguiente" class="btn-mini secondary">Siguiente &#9197;</button>
+              <div style="display: flex; gap: 4px;">
+                <button type="button" id="btnAnterior" class="btn-mini secondary" title="Canción anterior">⏮</button>
+                <button type="button" id="btnRepetir" class="btn-mini" style="background: #333; color: #ccc;" title="Repetir canción actual">🔁 OFF</button>
+                <button type="button" id="btnSiguiente" class="btn-mini secondary" title="Siguiente canción">⏭</button>
+              </div>
+            </div>
+            <div style="font-size: 0.72rem; color: #888; margin-top: 4px;">
+              Toca cualquier canción de la lista para reproducirla o repetirla.
             </div>
             <div id="colaLista" class="cola-lista"></div>
           </div>
@@ -421,11 +442,10 @@
       </button>
 
       <button type="button" id="btnModoFiesta" class="fiesta-btn" style="margin-top: 10px;">
-        &#10024; Modo Fiesta (Luces al Ritmo: OFF)
+        ✨ Modo Fiesta (Luces al Ritmo: OFF)
       </button>
 
       <div class="panel-box" style="display: none;">
-
         <strong style="color: #1db954;">Cola Colaborativa (Jukebox):</strong>
         <div style="display: flex; gap: 6px; margin-top: 8px;">
           <input type="text" id="jbUrlInput" placeholder="Pega enlace YouTube para pedir..." style="margin-bottom: 0; text-align: left; font-size: 0.82rem; padding: 8px;">
@@ -435,22 +455,22 @@
           <div style="color: #888; font-size: 0.8rem;">Nadie ha pedido canciones aún.</div>
         </div>
       </div>
-    <div class="panel-box">
-      <strong style="color: #38bdf8;">&#127911; Pedir canción al DJ (Mensaje):</strong>
-      <div style="display: flex; gap: 6px; margin-top: 8px;">
-        <input type="text" id="pedidoMsgInput" placeholder="Escribe canción o artista..." style="margin-bottom: 0; text-align: left; font-size: 0.85rem; padding: 8px;">
-        <button type="button" id="btnEnviarPedidoMsg" class="btn-mini" style="background: #38bdf8; color: #000; font-weight: bold; white-space: nowrap;">Enviar</button>
+
+      <div class="panel-box">
+        <strong style="color: #38bdf8;">🎧 Pedir canción al DJ (Mensaje):</strong>
+        <div style="display: flex; gap: 6px; margin-top: 8px;">
+          <input type="text" id="pedidoMsgInput" placeholder="Escribe canción o artista..." style="margin-bottom: 0; text-align: left; font-size: 0.85rem; padding: 8px;">
+          <button type="button" id="btnEnviarPedidoMsg" class="btn-mini" style="background: #38bdf8; color: #000; font-weight: bold; white-space: nowrap;">Enviar</button>
+        </div>
+        <div id="listaPedidosMsg" style="margin-top: 8px; display: flex; flex-direction: column; gap: 6px;"></div>
       </div>
-      <div id="listaPedidosMsg" style="margin-top: 8px; display: flex; flex-direction: column; gap: 6px;"></div>
-    </div>
 
       <div class="panel-box">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <strong style="color: #ec4899;">&#128248; Cámara de Recuerdos</strong>
+          <strong style="color: #ec4899;">📸 Cámara de Recuerdos</strong>
           <button type="button" id="btnTomarFoto" class="btn-mini fiesta-btn">+ Foto</button>
         </div>
-                <input type="file" id="fotoInput" accept="image/*" style="display: none;">
-
+        <input type="file" id="fotoInput" accept="image/*" style="display: none;">
         <div style="font-size: 0.72rem; color: #888; margin-top: 4px;">
           Álbum efímero de la fiesta (se borra al cerrar la sala).
         </div>
@@ -482,7 +502,7 @@
       <div class="status" id="status">Conectado</div>
     </div>
 
-    <div class="footer">JuntaSound v4.2 · Creado por Felix</div>
+    <div class="footer">JuntaSound v4.3 · Creado por Felix</div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
@@ -499,6 +519,7 @@
     const URL_WA = 'https://wa' + '.me/' + WHATSAPP_NUM + '?text=' + MSG_WA;
     document.getElementById('linkContactoInicio').href = URL_WA;
     document.getElementById('btnWhatsAppVentas').href = URL_WA;
+
     const mainCard = document.getElementById('mainCard');
     const pantallaInicio = document.getElementById('pantallaInicio');
     const pantallaDemoExpirada = document.getElementById('pantallaDemoExpirada');
@@ -557,6 +578,8 @@
     const colaContainer = document.getElementById('colaContainer');
     const colaCount = document.getElementById('colaCount');
     const colaLista = document.getElementById('colaLista');
+    const btnAnterior = document.getElementById('btnAnterior');
+    const btnRepetir = document.getElementById('btnRepetir');
     const btnSiguiente = document.getElementById('btnSiguiente');
     const player = document.getElementById('player');
     const btnSyncAhora = document.getElementById('btnSyncAhora');
@@ -568,6 +591,7 @@
     let soyAdmin = false;
     let soyMaestra = false;
     let esSalaDemo = false;
+    let miNombre = localStorage.getItem('js_nombre') || '';
     let timerDemoInterval = null;
     let ignorarEventos = false;
     let salaActual = '';
@@ -577,6 +601,7 @@
     let muestrasNtp = [];
     let colaArchivos = [];
     let indiceActual = 0;
+    let repetirCancion = false;
     let wakeLock = null;
     let timerRate = null;
 
@@ -592,7 +617,6 @@
     let fuenteConectada = false;
     let rafFiesta = null;
     const COLORES_FIESTA = ['#1db954', '#ec4899', '#3b82f6', '#a855f7', '#f59e0b', '#06b6d4'];
-
     function crearReproductorYt() {
       if (ytPlayer || !window.YT || !window.YT.Player) return;
       ytPlayer = new YT.Player('ytPlayer', {
@@ -617,35 +641,32 @@
             status.textContent = 'YouTube bloqueó este video (código ' + e.data + '). Prueba otro enlace.';
           },
           onStateChange: (event) => {
-                                if (!soyDj) return;
-          if (event.data === YT.PlayerState.ENDED) {
-            socket.emit('jukebox_siguiente');
-            return;
-          }
-          if (ignorarEventos) return;
-
-          if (event.data === YT.PlayerState.PLAYING) {
-            const duracion = ytPlayer.getDuration();
-            if (duracion > 0) {
-              socket.emit('reportar_duracion_yt', duracion);
+            if (!soyDj) return;
+            if (event.data === YT.PlayerState.ENDED) {
+              socket.emit('jukebox_siguiente');
+              return;
             }
-            socket.emit('control', {
-              reproduciendo: true,
-              tiempo: ytPlayer.getCurrentTime()
-            });
-                  } else if (event.data === YT.PlayerState.PAUSED) {
-          socket.emit('control', {
-            reproduciendo: false,
-            tiempo: ytPlayer.getCurrentTime()
- 
-          });
-        }}
-      }
-    });
-  }
+            if (ignorarEventos) return;
 
-
-
+            if (event.data === YT.PlayerState.PLAYING) {
+              const duracion = ytPlayer.getDuration();
+              if (duracion > 0) {
+                socket.emit('reportar_duracion_yt', duracion);
+              }
+              socket.emit('control', {
+                reproduciendo: true,
+                tiempo: ytPlayer.getCurrentTime()
+              });
+            } else if (event.data === YT.PlayerState.PAUSED) {
+              socket.emit('control', {
+                reproduciendo: false,
+                tiempo: ytPlayer.getCurrentTime()
+              });
+            }
+          }
+        }
+      });
+    }
 
     window.onYouTubeIframeAPIReady = crearReproductorYt;
     if (window.YT && window.YT.Player) crearReproductorYt();
@@ -706,32 +727,30 @@
       }
 
       ignorarEventos = true;
-          const ahoraServidor = Date.now() + (typeof offsetNtp !== 'undefined' ? offsetNtp : 0);
-    const esperaMs = (estado.timestamp || 0) - ahoraServidor;
+      const ahoraServidor = Date.now() + desfaseRelojServidor;
+      const esperaMs = (estado.timestamp || 0) - ahoraServidor;
 
-        if (estado.reproduciendo && esperaMs > 150) {
-      status.textContent = `Sincronizando parlantes (${(esperaMs / 1000).toFixed(1)}s)...`;
-      ytPlayer.mute();
-      ytPlayer.loadVideoById({ videoId: estado.videoId, startSeconds: estado.tiempo || 0 });
-      setTimeout(() => {
-        if (!ultimoEstado || ultimoEstado.videoId !== estado.videoId || !ultimoEstado.reproduciendo) return;
-        ignorarEventos = true;
-        ytPlayer.seekTo(estado.tiempo || 0, true);
+      if (estado.reproduciendo && esperaMs > 150) {
+        status.textContent = `Sincronizando parlantes (${(esperaMs / 1000).toFixed(1)}s)...`;
+        ytPlayer.mute();
+        ytPlayer.loadVideoById({ videoId: estado.videoId, startSeconds: estado.tiempo || 0 });
+        setTimeout(() => {
+          if (!ultimoEstado || ultimoEstado.videoId !== estado.videoId || !ultimoEstado.reproduciendo) return;
+          ignorarEventos = true;
+          ytPlayer.seekTo(estado.tiempo || 0, true);
+          ytPlayer.unMute();
+          ytPlayer.playVideo();
+          status.textContent = 'YouTube: ' + (estado.cancionActual || estado.videoId);
+          setTimeout(() => { ignorarEventos = false; }, 1200);
+        }, esperaMs);
+      } else if (estado.reproduciendo) {
         ytPlayer.unMute();
-        ytPlayer.playVideo();
-        status.textContent = 'YouTube: ' + (estado.cancionActual || estado.videoId);
-        setTimeout(() => { ignorarEventos = false; }, 1200);
-      }, esperaMs);
-    } else if (estado.reproduciendo) {
-      ytPlayer.unMute();
-
-   
-      const tiempoObjetivo = soyDj ? (estado.tiempo || 0) : calcularTiempoObjetivo();
-      ytPlayer.loadVideoById({ videoId: estado.videoId, startSeconds: tiempoObjetivo });
-    } else {
-      const tiempoObjetivo = soyDj ? (estado.tiempo || 0) : calcularTiempoObjetivo();
-      ytPlayer.cueVideoById({ videoId: estado.videoId, startSeconds: tiempoObjetivo });
-    }
+        const tiempoObjetivo = soyDj ? (estado.tiempo || 0) : calcularTiempoObjetivo();
+        ytPlayer.loadVideoById({ videoId: estado.videoId, startSeconds: tiempoObjetivo });
+      } else {
+        const tiempoObjetivo = soyDj ? (estado.tiempo || 0) : calcularTiempoObjetivo();
+        ytPlayer.cueVideoById({ videoId: estado.videoId, startSeconds: tiempoObjetivo });
+      }
 
       setTimeout(() => { ignorarEventos = false; }, 700);
     }
@@ -771,9 +790,8 @@
     setInterval(() => {
       if (soyDj && modoActual === 'youtube' && ytListo && ytPlayer && ytPlayer.getPlayerState) {
         const estadoYt = ytPlayer.getPlayerState();
-                        if (estadoYt === YT.PlayerState.ENDED || (estadoYt === YT.PlayerState.UNSTARTED && ultimoTiempoYtDj > 5)) {
+        if (estadoYt === YT.PlayerState.ENDED || (estadoYt === YT.PlayerState.UNSTARTED && ultimoTiempoYtDj > 5)) {
           ultimoTiempoYtDj = 0;
- 
           socket.emit('jukebox_siguiente');
         } else if (estadoYt === YT.PlayerState.PAUSED) {
           if (ultimoEstado && ultimoEstado.reproduciendo) {
@@ -793,9 +811,8 @@
           ultimoTiempoYtDj = actual;
         }
       }
-
-      
     }, 1000);
+
     function iniciarAnalizadorAudio() {
       try {
         if (!audioCtx) {
@@ -846,11 +863,11 @@
       modoFiestaActivo = !modoFiestaActivo;
       if (modoFiestaActivo) {
         iniciarAnalizadorAudio();
-        btnModoFiesta.innerHTML = '&#10024; Modo Fiesta (Luces al Ritmo: ON)';
+        btnModoFiesta.innerHTML = '✨ Modo Fiesta (Luces al Ritmo: ON)';
         bucleFiesta();
       } else {
         cancelAnimationFrame(rafFiesta);
-        btnModoFiesta.innerHTML = '&#10024; Modo Fiesta (Luces al Ritmo: OFF)';
+        btnModoFiesta.innerHTML = '✨ Modo Fiesta (Luces al Ritmo: OFF)';
         document.body.style.background = '#121212';
         mainCard.style.borderColor = 'transparent';
         mainCard.style.boxShadow = '0 8px 24px rgba(0,0,0,0.5)';
@@ -862,7 +879,7 @@
     fotoInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      
+      fotoInput.value = '';
       status.textContent = 'Procesando foto del recuerdo...';
 
       const reader = new FileReader();
@@ -870,7 +887,7 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-         const maxDim = 650;
+          const maxDim = 650;
 
           let w = img.width;
           let h = img.height;
@@ -884,9 +901,7 @@
           ctx.drawImage(img, 0, 0, w, h);
           const comprimida = canvas.toDataURL('image/jpeg', 0.60);
 
-                          socket.emit('subir_foto', comprimida);
-
-
+          socket.emit('subir_foto', comprimida);
           status.textContent = '¡Foto compartida en el mural!';
         };
         img.src = ev.target.result;
@@ -895,13 +910,16 @@
     });
 
     function agregarFotoAlMural(foto, alInicio = true) {
+      if (!foto || !foto.imagen) return;
+      if (document.getElementById('foto_' + foto.id)) return;
       const card = document.createElement('div');
       card.className = 'foto-card';
       card.id = 'foto_' + foto.id;
-          const btnBorrar = (soyAdmin || soyDj || foto.autor === miNombre)
+      const puedeBorrar = soyAdmin || (foto.autorId && foto.autorId === socket.id) || (miNombre && foto.autor === miNombre);
+      const btnBorrar = puedeBorrar
         ? `<button class="btn-mini btn-rechazar" style="padding: 2px 6px; font-size: 0.65rem;" onclick="borrarFoto('${foto.id}')">X</button>`
         : '';
-      card.innerHTML = `<img src="${foto.imagen}" alt="Recuerdo"> <div class="foto-meta"> <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${foto.autor} · ${foto.hora}</span> <div style="display:flex; gap:3px;"> <a href="${foto.imagen}" download="JuntaSound_${foto.id}.jpg" style="background:#1db954; color:#000; padding:2px 6px; border-radius:6px; text-decoration:none; font-weight:bold; font-size:0.65rem;">&#11015;</a> ${btnBorrar} </div> </div>`;
+      card.innerHTML = `<img src="${foto.imagen}" alt="Recuerdo"> <div class="foto-meta"> <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${foto.autor || 'Invitado'} · ${foto.hora || ''}</span> <div style="display:flex; gap:3px;"> <a href="${foto.imagen}" download="JuntaSound_${foto.id}.jpg" style="background:#1db954; color:#000; padding:2px 6px; border-radius:6px; text-decoration:none; font-weight:bold; font-size:0.65rem;">⬇</a> ${btnBorrar} </div> </div>`;
       if (alInicio) muralFotos.prepend(card);
       else muralFotos.appendChild(card);
     }
@@ -912,6 +930,7 @@
       (lista || []).forEach(f => agregarFotoAlMural(f, false));
     });
     window.borrarFoto = (fotoId) => socket.emit('eliminar_foto', fotoId);
+
     const pedidoMsgInput = document.getElementById('pedidoMsgInput');
     const btnEnviarPedidoMsg = document.getElementById('btnEnviarPedidoMsg');
     const listaPedidosMsg = document.getElementById('listaPedidosMsg');
@@ -927,7 +946,7 @@
       if (e.key === 'Enter') enviarPedidoMsg();
     });
 
-        socket.on('actualizar_pedidos_msg', (lista) => {
+    function renderizarPedidosMsg(lista) {
       listaPedidosMsg.innerHTML = '';
       (lista || []).forEach((p) => {
         const fila = document.createElement('div');
@@ -935,7 +954,7 @@
         const info = document.createElement('div');
         info.style.flex = '1';
         info.innerHTML = `<strong style="color:#38bdf8;">${p.autor}:</strong> ${p.texto}` +
-          (p.respuesta ? `<div style="color:#fbbf24; font-size:0.78rem; margin-top:3px;">&#127911; DJ: ${p.respuesta}</div>` : '');
+          (p.respuesta ? `<div style="color:#fbbf24; font-size:0.78rem; margin-top:3px;">🎧 DJ: ${p.respuesta}</div>` : '');
         fila.appendChild(info);
         if (soyAdmin || soyDj) {
           const acc = document.createElement('div');
@@ -961,42 +980,40 @@
         }
         listaPedidosMsg.appendChild(fila);
       });
-    });
+    }
 
+    socket.on('actualizar_pedidos_msg', renderizarPedidosMsg);
 
     btnJbPedir.addEventListener('click', async () => {
-  const url = (jbUrlInput.value || '').trim();
-  const match = url.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
-  const videoId = match ? match[1] : null;
+      const url = (jbUrlInput.value || '').trim();
+      const match = url.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+      const videoId = match ? match[1] : null;
 
-  if (!videoId) {
-    status.textContent = 'Pega un enlace válido de YouTube para pedir.';
-    return;
-  }
+      if (!videoId) {
+        status.textContent = 'Pega un enlace válido de YouTube para pedir.';
+        return;
+      }
 
-  btnJbPedir.disabled = true;
-  jbUrlInput.value = '';
-  status.textContent = 'Añadiendo a la cola...';
+      btnJbPedir.disabled = true;
+      jbUrlInput.value = '';
+      status.textContent = 'Añadiendo a la cola...';
 
-  let titulo = 'Canción de YouTube';
-  try {
-    const controller = new AbortController();
-    setTimeout(() => controller.abort(), 2500);
-            const urlOembed = 'https://noembed.com' + videoId;
+      let titulo = 'Canción de YouTube';
+      try {
+        const controller = new AbortController();
+        setTimeout(() => controller.abort(), 2500);
+        const urlOembed = 'https://noembed' + '.com/embed?url=' + 'https://www.youtube' + '.com/watch?v=' + videoId;
+        const res = await fetch(urlOembed, { signal: controller.signal });
+        const data = await res.json();
+        if (data && data.title) titulo = data.title;
+      } catch (e) {}
 
-    const res = await fetch(urlOembed, { signal: controller.signal });
+      btnJbPedir.disabled = false;
+      socket.emit('jukebox_sugerir', { videoId, titulo });
+      status.textContent = '¡Añadida al Jukebox! Toca 👍 para votar.';
+    });
 
-    const data = await res.json();
-    if (data && data.title) titulo = data.title;
-  } catch (e) {}
-
-  btnJbPedir.disabled = false;
-  socket.emit('jukebox_sugerir', { videoId, titulo });
-  status.textContent = '¡Añadida al Jukebox! Toca 👍 para votar.';
-});
-
-
-        socket.on('actualizar_jukebox', (lista) => {
+    socket.on('actualizar_jukebox', (lista) => {
       if (!lista || lista.length === 0) {
         jukeboxLista.innerHTML = '<div style="color: #888; font-size: 0.8rem;">Nadie ha pedido canciones aún.</div>';
         return;
@@ -1018,14 +1035,14 @@
 
         const btnVoto = document.createElement('button');
         btnVoto.className = `btn-mini btn-voto ${yaVote ? 'votado' : ''}`;
-        btnVoto.innerHTML = `&#128077; ${item.votosCount}`;
+        btnVoto.innerHTML = `👍 ${item.votosCount}`;
         btnVoto.addEventListener('click', () => window.votarJukebox(item.id));
         accionesDiv.appendChild(btnVoto);
 
         if (soyDj) {
           const btnPlay = document.createElement('button');
           btnPlay.className = 'btn-mini';
-          btnPlay.innerHTML = '&#9654;';
+          btnPlay.innerHTML = '▶';
           btnPlay.addEventListener('click', () => window.lanzarDesdeJukebox(item.id, item.videoId, item.titulo));
           accionesDiv.appendChild(btnPlay);
         }
@@ -1044,7 +1061,6 @@
       });
     });
 
-
     window.votarJukebox = (itemId) => socket.emit('jukebox_votar', itemId);
     window.eliminarJukebox = (itemId) => socket.emit('jukebox_eliminar', itemId);
     window.lanzarDesdeJukebox = (itemId, videoId, titulo) => {
@@ -1059,40 +1075,39 @@
     });
 
     let ultimoCodigoAlquiler = '';
-let ultimoMensajeWhatsapp = '';
+    let ultimoMensajeWhatsapp = '';
 
-socket.on('codigo_alquiler_generado', ({ codigo, horas, expiraEn }) => {
-  resultadoAlquiler.style.display = 'block';
-  codigoAlquilerTexto.textContent = codigo;
-  const fecha = new Date(expiraEn).toLocaleString();
-  expiraAlquilerTexto.textContent = `Válido por ${horas}h · Vence: ${fecha}`;
+    socket.on('codigo_alquiler_generado', ({ codigo, horas, expiraEn }) => {
+      resultadoAlquiler.style.display = 'block';
+      codigoAlquilerTexto.textContent = codigo;
+      const fecha = new Date(expiraEn).toLocaleString();
+      expiraAlquilerTexto.textContent = `Válido por ${horas}h · Vence: ${fecha}`;
 
-  ultimoCodigoAlquiler = codigo;
-  ultimoMensajeWhatsapp = `¡Gracias por alquilar *JuntaSound*! 🎶🔊\n\n` +
-    `🔑 *Tu clave de anfitrión:* ${codigo}\n` +
-    `⏳ *Duración:* ${horas}h (Vence: ${fecha})\n\n` +
-    `👉 *Entra aquí para abrir tu sala:* ${window.location.origin}\n\n` +
-    `_(Escribe tu nombre, pega la clave y pulsa "+ Crear Nueva Fiesta / Sala")_`;
+      ultimoCodigoAlquiler = codigo;
+      ultimoMensajeWhatsapp = `¡Gracias por alquilar *JuntaSound*! 🎶🔊\n\n` +
+        `🔑 *Tu clave de anfitrión:* ${codigo}\n` +
+        `⏳ *Duración:* ${horas}h (Vence: ${fecha})\n\n` +
+        `👉 *Entra aquí para abrir tu sala:* ${window.location.origin}\n\n` +
+        `_(Escribe tu nombre, pega la clave y pulsa "+ Crear Nueva Fiesta / Sala")_`;
 
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(codigo).catch(() => {});
-  }
-});
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(codigo).catch(() => {});
+      }
+    });
 
-document.getElementById('btnCopiarAlquiler')?.addEventListener('click', () => {
-  if (!ultimoCodigoAlquiler) return;
-  navigator.clipboard.writeText(ultimoCodigoAlquiler);
-  const btn = document.getElementById('btnCopiarAlquiler');
-  btn.textContent = '¡Copiado! ✓';
-  setTimeout(() => btn.textContent = '📋 Copiar', 2000);
-});
+    document.getElementById('btnCopiarAlquiler')?.addEventListener('click', () => {
+      if (!ultimoCodigoAlquiler) return;
+      navigator.clipboard.writeText(ultimoCodigoAlquiler);
+      const btn = document.getElementById('btnCopiarAlquiler');
+      btn.textContent = '¡Copiado! ✓';
+      setTimeout(() => btn.textContent = '📋 Copiar', 2000);
+    });
 
-document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => {
-  if (!ultimoMensajeWhatsapp) return;
-  const urlWa = ['https:/', 'wa.me', '?text=' + encodeURIComponent(ultimoMensajeWhatsapp)].join('/');
-  window.open(urlWa, '_blank');
-});
-
+    document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => {
+      if (!ultimoMensajeWhatsapp) return;
+      const urlWa = ['https:/', 'wa.me', '?text=' + encodeURIComponent(ultimoMensajeWhatsapp)].join('/');
+      window.open(urlWa, '_blank');
+    });
 
     function ejecutarRafagaNtp() {
       muestrasNtp = [];
@@ -1142,13 +1157,17 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
 
     function guardarNombre() {
       const nom = nombreInput.value.trim();
-      if (nom) localStorage.setItem('js_nombre', nom);
+      if (nom) {
+        miNombre = nom;
+        localStorage.setItem('js_nombre', nom);
+      }
       return nom;
     }
 
     btnCrearSala.addEventListener('click', () => {
       desbloquearAudioSilencioso();
       const nombre = guardarNombre() || 'Anfitrión';
+      miNombre = nombre;
       const clave = claveAdminInput.value.trim();
       claveActual = clave;
       btnCrearSala.disabled = true;
@@ -1165,6 +1184,7 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
       }
       desbloquearAudioSilencioso();
       const nombre = guardarNombre() || 'Usuario Demo';
+      miNombre = nombre;
       localStorage.setItem('js_ultima_demo', Date.now().toString());
       btnCrearDemo.disabled = true;
       socket.emit('crear_sala', { nombre, clave: '', esDemo: true });
@@ -1179,6 +1199,7 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
       const nombre = guardarNombre();
       const codigo = codigoInput.value.trim().toUpperCase();
       if (!nombre) { statusInicio.textContent = 'Escribe tu nombre primero.'; return; }
+      miNombre = nombre;
       if (codigo.length !== 4) { statusInicio.textContent = 'El código debe tener 4 caracteres.'; return; }
       btnUnirseSala.disabled = true;
       socket.emit('unirse_sala', { codigo, nombre });
@@ -1210,8 +1231,8 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
       btnUnirseSala.disabled = false;
     });
 
-    socket.on('expulsado', () => {
-      alert('Has sido expulsado de la sala por el anfitrión.');
+    socket.on('expulsado', (msg) => {
+      alert(msg || 'Has sido expulsado de la sala por el anfitrión.');
       window.location.href = window.location.pathname;
     });
 
@@ -1243,7 +1264,7 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
       timerDemoInterval = setInterval(actualizar, 1000);
     }
 
-    socket.on('acceso_concedido', ({ codigo, esAdmin, esMaestra, esDemo, expiraEn, estado, fotos }) => {
+    socket.on('acceso_concedido', ({ codigo, esAdmin, esMaestra, esDemo, expiraEn, estado, fotos, pedidos }) => {
       salaActual = codigo;
       soyAdmin = esAdmin;
       soyMaestra = Boolean(esMaestra);
@@ -1268,6 +1289,9 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
       if (fotos && fotos.length > 0) {
         muralFotos.innerHTML = '';
         fotos.forEach(f => agregarFotoAlMural(f, false));
+      }
+      if (pedidos && pedidos.length > 0) {
+        renderizarPedidosMsg(pedidos);
       }
       if (estado.modo === 'youtube' && estado.videoId) {
         iniciarVideoYoutube(estado);
@@ -1316,15 +1340,14 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
       });
     });
 
-        socket.on('actualizar_conectados', (lista) => {
+    socket.on('actualizar_conectados', (lista) => {
       countConectados.textContent = lista.length;
       listaConectados.innerHTML = '';
       lista.forEach((u) => {
         const div = document.createElement('div');
         div.className = 'item-row';
         const span = document.createElement('span');
-                span.textContent = `${u.nombre} ${u.esAdmin ? '(Anfitrión)' : ''}`;
-
+        span.textContent = `${u.nombre} ${u.esAdmin ? '(Anfitrión)' : ''}`;
         div.appendChild(span);
 
         if (soyAdmin && !u.esAdmin) {
@@ -1339,12 +1362,6 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
         listaConectados.appendChild(div);
       });
     });
-
-    socket.on('expulsado', (msg) => {
-      alert(msg || 'Has sido expulsado de la sala.');
-      window.location.reload();
-    });
-
 
     window.responder = (targetId, aceptar) => socket.emit('responder_acceso', { targetId, aceptar });
     window.expulsar = (targetId) => socket.emit('expulsar_usuario', targetId);
@@ -1402,7 +1419,21 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
       colaArchivos.forEach((f, idx) => {
         const div = document.createElement('div');
         div.className = 'cola-item' + (idx === indiceActual ? ' activa' : '');
-        div.textContent = `${idx + 1}. ${f.name}`;
+        const tituloSpan = document.createElement('span');
+        tituloSpan.style.cssText = 'overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+        tituloSpan.textContent = `${idx + 1}. ${f.name}`;
+        div.appendChild(tituloSpan);
+
+        if (idx === indiceActual) {
+          const badge = document.createElement('span');
+          badge.style.cssText = 'font-size:0.7rem; margin-left:6px; flex-shrink:0;';
+          badge.textContent = repetirCancion ? '🔁' : '▶';
+          div.appendChild(badge);
+        }
+
+        div.addEventListener('click', () => {
+          transmitirIndice(idx, true);
+        });
         colaLista.appendChild(div);
       });
     }
@@ -1451,6 +1482,29 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
       }
     });
 
+    btnAnterior.addEventListener('click', () => {
+      if (colaArchivos.length === 0) return;
+      if (indiceActual > 0) {
+        transmitirIndice(indiceActual - 1, true);
+      } else {
+        transmitirIndice(0, true);
+      }
+    });
+
+    btnRepetir.addEventListener('click', () => {
+      repetirCancion = !repetirCancion;
+      if (repetirCancion) {
+        btnRepetir.textContent = '🔁 ON';
+        btnRepetir.style.background = '#1db954';
+        btnRepetir.style.color = '#000';
+      } else {
+        btnRepetir.textContent = '🔁 OFF';
+        btnRepetir.style.background = '#333';
+        btnRepetir.style.color = '#ccc';
+      }
+      renderizarCola();
+    });
+
     btnSiguiente.addEventListener('click', () => {
       if (indiceActual + 1 < colaArchivos.length) {
         transmitirIndice(indiceActual + 1, true);
@@ -1458,7 +1512,10 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
     });
 
     player.addEventListener('ended', () => {
-      if (soyDj && indiceActual + 1 < colaArchivos.length) {
+      if (!soyDj) return;
+      if (repetirCancion && colaArchivos.length > 0) {
+        transmitirIndice(indiceActual, true);
+      } else if (indiceActual + 1 < colaArchivos.length) {
         transmitirIndice(indiceActual + 1, true);
       }
     });
@@ -1490,7 +1547,7 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
       });
     });
 
-        socket.on('sincronizar', (datos) => {
+    socket.on('sincronizar', (datos) => {
       ultimoEstado = datos;
       if (!datos.reproduciendo && window.timerInicioYt) {
         clearTimeout(window.timerInicioYt);
@@ -1498,7 +1555,6 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
       }
       aplicarSincronizacion(true);
     });
-
 
     function calcularTiempoObjetivo() {
       const horaServidorEstimada = Date.now() + desfaseRelojServidor;
@@ -1518,17 +1574,17 @@ document.getElementById('btnWhatsappAlquiler')?.addEventListener('click', () => 
             const actualYt = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
             const diff = tiempoObjetivo - actualYt;
             const absDiff = Math.abs(diff);
-          if (ytPlayer.getPlayerState && ytPlayer.getPlayerState() !== YT.PlayerState.PLAYING) {
-            ytPlayer.seekTo(tiempoObjetivo, true);
-            ytPlayer.playVideo();
-            setTimeout(() => {
-              if (ytPlayer.getPlayerState && ytPlayer.getPlayerState() !== YT.PlayerState.PLAYING) {
-                ytPlayer.mute();
-                ytPlayer.playVideo();
-                setTimeout(() => { ytPlayer.unMute(); }, 300);
-              }
-            }, 600);
-          }
+            if (ytPlayer.getPlayerState && ytPlayer.getPlayerState() !== YT.PlayerState.PLAYING) {
+              ytPlayer.seekTo(tiempoObjetivo, true);
+              ytPlayer.playVideo();
+              setTimeout(() => {
+                if (ytPlayer.getPlayerState && ytPlayer.getPlayerState() !== YT.PlayerState.PLAYING) {
+                  ytPlayer.mute();
+                  ytPlayer.playVideo();
+                  setTimeout(() => { ytPlayer.unMute(); }, 300);
+                }
+              }, 600);
+            }
 
             if (forzarSalto || absDiff > 0.35) {
               ytPlayer.setPlaybackRate(1.0);
