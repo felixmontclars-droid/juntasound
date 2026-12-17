@@ -128,6 +128,7 @@ function emitirJukebox(codigo) {
     }));
   io.to(codigo).emit('actualizar_jukebox', listaOrdenada);
 }
+
 function avanzarJukebox(codigo) {
   const sala = salas[codigo];
   if (!sala) return;
@@ -190,6 +191,7 @@ function cerrarSalaDefinitiva(codigo, motivo = 'El anfitrión cerró la sala.') 
   io.to(codigo).emit('sala_cerrada', motivo);
   delete salas[codigo];
 }
+
 io.on('connection', (socket) => {
   socket.on('ping_reloj', (clientTime) => {
     socket.emit('pong_reloj', {
@@ -237,6 +239,7 @@ io.on('connection', (socket) => {
       archivoActual: null,
       jukebox: [],
       fotos: [],
+      pedidosMsg: [],
       estadoActual: {
         modo: 'mp3',
         videoId: null,
@@ -258,6 +261,7 @@ io.on('connection', (socket) => {
     socket.join(codigo);
     socket.data.sala = codigo;
     socket.data.nombre = nombreFinal;
+    socket.data.esAdmin = true;
     socket.data.esMaestra = esMaestra;
 
     socket.emit('acceso_concedido', {
@@ -266,6 +270,7 @@ io.on('connection', (socket) => {
       esMaestra,
       esDemo: modoDemo,
       expiraEn,
+      miNombre: nombreFinal,
       estado: salas[codigo].estadoActual,
       fotos: salas[codigo].fotos
     });
@@ -304,9 +309,11 @@ io.on('connection', (socket) => {
       sala.estadoActual.djId = socket.id;
     }
 
+    const nombreFinal = (nombre || '').trim() || sala.adminNombre;
     socket.join(cod);
     socket.data.sala = cod;
-    socket.data.nombre = (nombre || '').trim() || sala.adminNombre;
+    socket.data.nombre = nombreFinal;
+    socket.data.esAdmin = true;
     socket.data.esMaestra = sala.esMaestra;
 
     socket.emit('acceso_concedido', {
@@ -315,6 +322,7 @@ io.on('connection', (socket) => {
       esMaestra: sala.esMaestra,
       esDemo: sala.esDemo,
       expiraEn: sala.expiraEn,
+      miNombre: nombreFinal,
       estado: sala.estadoActual,
       fotos: sala.fotos
     });
@@ -324,6 +332,7 @@ io.on('connection', (socket) => {
     }
 
     io.to(cod).emit('actualizar_pendientes', sala.pendientes);
+    if (sala.pedidosMsg) socket.emit('actualizar_pedidos_msg', sala.pedidosMsg);
     emitirListaConectados(cod);
     emitirJukebox(cod);
   });
@@ -345,6 +354,7 @@ io.on('connection', (socket) => {
     const nombreFinal = (nombre || '').trim() || 'Invitado';
     socket.data.sala = cod;
     socket.data.nombre = nombreFinal;
+    socket.data.esAdmin = false;
     sala.pendientes[socket.id] = nombreFinal;
 
     socket.emit('en_sala_espera', { codigo: cod });
@@ -375,11 +385,15 @@ io.on('connection', (socket) => {
         esMaestra: false,
         esDemo: sala.esDemo,
         expiraEn: sala.expiraEn,
+        miNombre: targetSocket.data.nombre,
         estado: sala.estadoActual,
         fotos: sala.fotos
       });
       if (sala.estadoActual.modo === 'mp3' && sala.archivoActual) {
         targetSocket.emit('cargar_cancion', sala.archivoActual);
+      }
+      if (sala.pedidosMsg) {
+        targetSocket.emit('actualizar_pedidos_msg', sala.pedidosMsg);
       }
       emitirListaConectados(cod);
       emitirJukebox(cod);
@@ -387,12 +401,11 @@ io.on('connection', (socket) => {
       targetSocket.emit('acceso_rechazado');
     }
   });
+
   socket.on('expulsar_usuario', (targetId) => {
     const cod = socket.data.sala;
     const sala = salas[cod];
-        if (!sala || (!socket.data.esAdmin && sala.adminId !== socket.id) || targetId === socket.id) return;
-    sala.adminId = socket.id;
-
+    if (!sala || sala.adminId !== socket.id || targetId === socket.id) return;
 
     sala.autorizados.delete(targetId);
     if (sala.estadoActual.djId === targetId) {
@@ -408,7 +421,7 @@ io.on('connection', (socket) => {
     if (targetSocket) {
       targetSocket.leave(cod);
       targetSocket.data.sala = null;
-      targetSocket.emit('expulsado');
+      targetSocket.emit('expulsado', 'Has sido retirado de la sala por el anfitrión.');
     }
     emitirListaConectados(cod);
   });
@@ -459,10 +472,10 @@ io.on('connection', (socket) => {
     io.to(cod).emit('cargar_youtube_cliente', sala.estadoActual);
   });
 
-    socket.on('control', (datos) => {
+  socket.on('control', (datos) => {
     const cod = socket.data.sala;
     const sala = salas[cod];
-    if (!sala || (sala.estadoActual.djId !== socket.id && !socket.data.esAdmin)) return;
+    if (!sala || (sala.estadoActual.djId !== socket.id && sala.adminId !== socket.id)) return;
     sala.estadoActual.djId = socket.id;
     sala.estadoActual.reproduciendo = datos.reproduciendo;
     sala.estadoActual.tiempo = datos.tiempo;
@@ -471,7 +484,6 @@ io.on('connection', (socket) => {
     socket.to(cod).emit('sincronizar', sala.estadoActual);
     reprogramarTimerJukebox(cod);
   });
-
 
   socket.on('jukebox_sugerir', ({ videoId, titulo }) => {
     const cod = socket.data.sala;
@@ -513,12 +525,10 @@ io.on('connection', (socket) => {
     emitirJukebox(cod);
   });
 
-    
-
-      socket.on('reportar_duracion_yt', (duracion) => {
+  socket.on('reportar_duracion_yt', (duracion) => {
     const cod = socket.data.sala;
     const sala = salas[cod];
-    if (!sala || (sala.estadoActual.djId !== socket.id && !socket.data.esAdmin)) return;
+    if (!sala || (sala.estadoActual.djId !== socket.id && sala.adminId !== socket.id)) return;
     sala.estadoActual.djId = socket.id;
     sala.duracionYt = duracion;
     reprogramarTimerJukebox(cod);
@@ -527,7 +537,7 @@ io.on('connection', (socket) => {
   socket.on('jukebox_lanzar', ({ itemId, videoId, titulo }) => {
     const cod = socket.data.sala;
     const sala = salas[cod];
-    if (!sala || (sala.estadoActual.djId !== socket.id && !socket.data.esAdmin)) return;
+    if (!sala || (sala.estadoActual.djId !== socket.id && sala.adminId !== socket.id)) return;
     sala.estadoActual.djId = socket.id;
     sala.jukebox = sala.jukebox.filter(i => i.id !== itemId);
     emitirJukebox(cod);
@@ -549,32 +559,10 @@ io.on('connection', (socket) => {
   socket.on('jukebox_siguiente', () => {
     const cod = socket.data.sala;
     const sala = salas[cod];
-    if (!sala || (sala.estadoActual.djId !== socket.id && !socket.data.esAdmin)) return;
+    if (!sala || (sala.estadoActual.djId !== socket.id && sala.adminId !== socket.id)) return;
     sala.estadoActual.djId = socket.id;
     avanzarJukebox(cod);
   });
-
-  socket.on('expulsar_usuario', (targetId) => {
-    const cod = socket.data.sala;
-    const sala = salas[cod];
-    if (!sala || !socket.data.esAdmin) return;
-    if (sala.autorizados && sala.autorizados.has(targetId)) {
-      sala.autorizados.delete(targetId);
-      io.to(targetId).emit('expulsado', 'Has sido retirado de la sala por el anfitrión.');
-      const targetSocket = io.sockets.sockets.get(targetId);
-      if (targetSocket) targetSocket.leave(cod);
-      const lista = [];
-      sala.autorizados.forEach((id) => {
-        const s = io.sockets.sockets.get(id);
-        if (s) lista.push({ id, nombre: s.data.nombre, esAdmin: id === sala.adminId });
-      });
-      io.to(cod).emit('actualizar_conectados', lista);
-    }
-  });
-
-
-
-  
 
   socket.on('subir_foto', (dataUrl) => {
     const cod = socket.data.sala;
@@ -585,6 +573,7 @@ io.on('connection', (socket) => {
     const fotoObj = {
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
       autor: socket.data.nombre,
+      autorId: socket.id,
       imagen: dataUrl,
       hora: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
@@ -598,7 +587,12 @@ io.on('connection', (socket) => {
   socket.on('eliminar_foto', (fotoId) => {
     const cod = socket.data.sala;
     const sala = salas[cod];
-    if (!sala || sala.adminId !== socket.id) return;
+    if (!sala) return;
+
+    const foto = sala.fotos.find(f => f.id === fotoId);
+    if (!foto) return;
+
+    if (sala.adminId !== socket.id && foto.autorId !== socket.id && foto.autor !== socket.data.nombre) return;
 
     sala.fotos = sala.fotos.filter(f => f.id !== fotoId);
     io.to(cod).emit('actualizar_mural_fotos', sala.fotos);
@@ -627,6 +621,7 @@ io.on('connection', (socket) => {
       emitirListaConectados(cod);
     }
   });
+
   socket.on('pedir_cancion_msg', (texto) => {
     const cod = socket.data.sala;
     const sala = salas[cod];
@@ -640,10 +635,11 @@ io.on('connection', (socket) => {
     sala.pedidosMsg.push(pedido);
     io.to(cod).emit('actualizar_pedidos_msg', sala.pedidosMsg);
   });
+
   socket.on('responder_pedido_msg', ({ pedidoId, respuesta }) => {
     const cod = socket.data.sala;
     const sala = salas[cod];
-    if (!sala || (!socket.data.esAdmin && sala.adminId !== socket.id)) return;
+    if (!sala || sala.adminId !== socket.id) return;
     if (!sala.pedidosMsg || !respuesta) return;
     const item = sala.pedidosMsg.find((p) => p.id === pedidoId);
     if (item) {
@@ -655,7 +651,7 @@ io.on('connection', (socket) => {
   socket.on('borrar_pedido_msg', (pedidoId) => {
     const cod = socket.data.sala;
     const sala = salas[cod];
-    if (!sala || (!socket.data.esAdmin && sala.adminId !== socket.id)) return;
+    if (!sala || sala.adminId !== socket.id) return;
     if (!sala.pedidosMsg) return;
     sala.pedidosMsg = sala.pedidosMsg.filter((p) => p.id !== pedidoId);
     io.to(cod).emit('actualizar_pedidos_msg', sala.pedidosMsg);
@@ -692,5 +688,5 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`JuntaSound v4.2 ALQUILER-AUTO listo en el puerto ${PORT}`);
+  console.log(`JuntaSound v4.3 listo en el puerto ${PORT}`);
 });
